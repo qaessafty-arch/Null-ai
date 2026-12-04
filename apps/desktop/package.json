@@ -1,0 +1,14 @@
+{
+  "name": "@null/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NULL desktop app (Tauri 2). Build on Windows: pnpm --filter @null/desktop build",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "test": "cargo test --manifest-path src-tauri/core/Cargo.toml"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

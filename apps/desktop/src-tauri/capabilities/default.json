@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window gets core window APIs only. It reaches the computer exclusively through the NULL server's permission engine, never through Tauri plugins.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

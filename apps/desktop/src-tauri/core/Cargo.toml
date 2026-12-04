@@ -1,0 +1,9 @@
+[package]
+name = "null-desktop-core"
+version = "0.1.0"
+edition = "2021"
+description = "Platform logic for the NULL desktop shell: local server launch, credentials, health and emergency stop. No GUI dependencies, so it is tested on every platform."
+license = "MIT"
+
+[dependencies]
+getrandom = "0.3"
