@@ -20,6 +20,23 @@ test.describe("without a server", () => {
     expect(await page.evaluate(() => localStorage.getItem("null.connection"))).toBeNull();
   });
 
+  test("a token pasted with a stray character is explained, not reported as an offline server", async ({ page }) => {
+    await page.goto("/#/assistant");
+    await page.getByLabel("Server address").fill(E2E.server);
+    await page.getByLabel("API token").fill(`${E2E.token}\u200b`);
+    await page.getByRole("button", { name: "Connect" }).click();
+    await expect(page.getByRole("alert").first()).toContainText("characters that aren't part of it");
+  });
+
+  test("a running server that refuses the page's origin is explained", async ({ page }) => {
+    await page.goto("/#/assistant");
+    await page.route("**/api/info", (route) => route.abort("failed"));
+    await page.getByLabel("Server address").fill(E2E.server);
+    await page.getByLabel("API token").fill(E2E.token);
+    await page.getByRole("button", { name: "Connect" }).click();
+    await expect(page.getByRole("alert").first()).toContainText("the browser blocked the request");
+  });
+
   test("the connect form connects with the right token", async ({ page }) => {
     await page.goto("/#/assistant");
     await page.getByLabel("Server address").fill(E2E.server);

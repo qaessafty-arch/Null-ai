@@ -95,7 +95,7 @@ describe("explainUnreachable", () => {
   it("blames the origin when the server answers a no-cors probe", async () => {
     const probe = (async () => new Response(null)) as typeof fetch;
     const msg = await explainUnreachable("http://127.0.0.1:4317/", "https://null.example", probe);
-    expect(msg).toContain("doesn't accept requests from this page (https://null.example)");
+    expect(msg).toContain("doesn't accept this page's address (https://null.example");
     expect(msg).toContain("NULL_ALLOWED_ORIGINS");
   });
   it("says the server is down when the probe fails too", async () => {

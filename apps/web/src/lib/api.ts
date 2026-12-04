@@ -152,9 +152,9 @@ export async function readSse(body: ReadableStream<Uint8Array>, onEvent: (name: 
 }
 
 /**
- * Explains a failed connection. The browser reports a CORS refusal the same way as a server
- * that is down, so probe the server without CORS: an opaque answer means it is running and
- * the page's origin is not in NULL_ALLOWED_ORIGINS.
+ * Explains a failed connection. The browser reports a CORS refusal (or an extension blocking
+ * the request) the same way as a server that is down, so probe the public health endpoint
+ * without CORS: an opaque answer means the server is running and the request was blocked.
  */
 export async function explainUnreachable(serverUrl: string, origin: string, probe: typeof fetch = fetch): Promise<string> {
   try {
@@ -162,5 +162,5 @@ export async function explainUnreachable(serverUrl: string, origin: string, prob
   } catch {
     return "Cannot reach the NULL server. Is it running?";
   }
-  return `The server is running but doesn't accept requests from this page (${origin}). Restart it with NULL_ALLOWED_ORIGINS set to include ${origin}, or open the app at http://localhost:5173.`;
+  return `The server is running, but the browser blocked the request. Either the server doesn't accept this page's address (${origin}: restart it with NULL_ALLOWED_ORIGINS including it), or a browser extension, privacy setting or antivirus is blocking requests to 127.0.0.1. Press F12 and check the Console for the reason.`;
 }

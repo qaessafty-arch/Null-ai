@@ -66,7 +66,11 @@ const api = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, p
 
 describe("security boundary", () => {
   it("allows health without auth, rejects everything else without a valid token", async () => {
-    expect((await app.inject({ url: "/api/health" })).statusCode).toBe(200);
+    const health = await app.inject({ url: "/api/health" });
+    expect(health.statusCode).toBe(200);
+    // Readable cross-site so the web app can tell "server down" from "request blocked"; nothing else is.
+    expect(health.headers["cross-origin-resource-policy"]).toBe("cross-origin");
+    expect((await app.inject({ url: "/api/info" })).headers["cross-origin-resource-policy"]).toBe("same-site");
     expect((await app.inject({ url: "/api/info" })).statusCode).toBe(401);
     expect((await app.inject({ url: "/api/info", headers: { authorization: "Bearer wrong" } })).statusCode).toBe(401);
     expect((await api("GET", "/api/info")).json()).toMatchObject({ name: "NULL", halted: false });

@@ -30,11 +30,12 @@ export async function buildApp(config: ServerConfig, opts: BuildOptions = {}): P
   // one page load fetches many assets, and a 429 on a JS chunk breaks the whole page.
   await app.register(rateLimit, { max: config.rateLimitPerMinute, timeWindow: "1 minute", allowList: (req) => !req.url.startsWith("/api/") });
 
-  app.addHook("onSend", async (_req, reply) => {
+  app.addHook("onSend", async (req, reply) => {
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "no-referrer");
     reply.header("x-frame-options", "DENY");
-    reply.header("cross-origin-resource-policy", "same-site");
+    // /api/health is public and lets the web app tell "server down" from "origin refused".
+    reply.header("cross-origin-resource-policy", req.url === "/api/health" ? "cross-origin" : "same-site");
   });
 
   // Authentication: bearer token on every API route except health.

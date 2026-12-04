@@ -23,8 +23,12 @@ export function ConnectForm() {
       className="connect-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        setBusy(true);
         setError(null);
+        // Browsers refuse header values with spaces or non-ASCII characters before sending
+        // anything, which would otherwise look like an unreachable server.
+        if (!/^[\x21-\x7e]+$/.test(token.trim()))
+          return setError("The token contains spaces or characters that aren't part of it. Copy it again from the api-token file.");
+        setBusy(true);
         try {
           await connect({ url: url.trim(), token: token.trim() });
           toast("Connected to NULL server.", "ok");
