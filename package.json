@@ -1,0 +1,27 @@
+{
+  "name": "null-ai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "NULL — Build. Execute. Automate. Hybrid personal AI operating environment.",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @null/server --filter @null/web dev",
+    "dev:server": "pnpm --filter @null/server dev",
+    "dev:web": "pnpm --filter @null/web dev",
+    "dev:desktop": "pnpm --filter @null/desktop tauri dev",
+    "build": "pnpm -r --filter=!@null/desktop build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "pnpm --filter @null/web test:e2e",
+    "lint": "pnpm -r typecheck",
+    "audit:deps": "pnpm audit --prod"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  }
+}
