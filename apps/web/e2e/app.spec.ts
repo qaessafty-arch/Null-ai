@@ -56,6 +56,22 @@ test.describe("connected", () => {
     await expect(page.getByRole("complementary", { name: "Conversations" })).toContainText("Hello NULL");
   });
 
+  test("with no model available, the reply explains why instead of staying empty", async ({ page, request }) => {
+    const providers = (await api(request, "GET", "/api/providers")).body as Array<Record<string, unknown>>;
+    const { health: _h, hasApiKey: _k, ...ollama } = providers.find((p) => p.id === "ollama")!;
+    await api(request, "PUT", "/api/providers/ollama", { ...ollama, enabled: false });
+    try {
+      await page.goto("/#/assistant");
+      await page.getByLabel("Message").fill("Anyone there?");
+      await page.getByLabel("Message").press("Enter");
+      await expect(page.getByRole("article", { name: "NULL" }).last().getByRole("alert")).toContainText("No AI provider is online");
+      await page.waitForTimeout(800); // the conversation id arrives after the stream ends; the error must survive it
+      await expect(page.getByRole("article", { name: "NULL" }).last().getByRole("alert")).toContainText("No AI provider is online");
+    } finally {
+      await api(request, "PUT", "/api/providers/ollama", { ...ollama, enabled: true });
+    }
+  });
+
   test("a model tool call waits for approval, runs, and feeds back", async ({ page, request }) => {
     const perms = await api(request, "GET", "/api/settings/permissions");
     await api(request, "PUT", "/api/settings/permissions", { ...perms.body, allowedRoots: [E2E.root], autoApproveReads: false });

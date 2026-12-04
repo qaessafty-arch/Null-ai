@@ -23,10 +23,10 @@ this document has a bug.
 | --- | --- |
 | Model-driven computer control is dangerous (prompt injection, hallucinated commands). | No shell tool exists. Every capability is a **registered tool** with a strict schema, risk level and permission scope. The model can only *propose*. Approval is a separate authenticated user request. |
 | Credentials leaking into the frontend bundle. | Cloud API keys live only in the server/desktop backend (encrypted at rest). The UI only ever sees `configured: true/false`. |
-| Native SQLite modules break on Windows installs. | Use `node:sqlite` (server) and `rusqlite` with bundled SQLite (desktop). |
+| Native SQLite modules break on Windows installs. | Use the built-in `node:sqlite` (Node 22+). The desktop app runs the same server, so there is one storage implementation and no native module to build. |
 | A hosted web deployment cannot touch the user's computer. | Hosted web app runs in **browser mode**: chat via a NULL server the user points it at, IndexedDB memory, and computer-control sections show an honest "requires NULL server / desktop" state. |
 | Huge scope. | Phased delivery. Each phase ships tested, documented, working code before the next starts. |
-| Fake data creeping into dashboards. | System stats come from `os`/`sysinfo`. When data is unavailable the UI shows an explicit unavailable state, never placeholder numbers. |
+| Fake data creeping into dashboards. | System stats come from Node's `os` and `fs.statfs` on the server. When data is unavailable the UI shows an explicit unavailable state (e.g. CPU "measuring…" until two samples exist), never placeholder numbers. |
 
 ## 3. System overview
 
@@ -39,9 +39,9 @@ this document has a bug.
                │ HTTP + SSE (bearer token)    │ (inside desktop)
 ┌──────────────▼──────────────┐   ┌───────────▼──────────────┐
 │ apps/server (Fastify)       │   │ apps/desktop (Tauri 2)   │
-│  auth · rate limit · zod    │   │  Rust: sysinfo, notify,  │
-│  /chat (SSE) /actions       │   │  emergency stop, keyring │
-│  /memory /workflows /system │   │  launches server sidecar │
+│  auth · rate limit · zod    │   │  Rust: keyring, tray,    │
+│  /chat (SSE) /actions       │   │  global emergency stop,  │
+│  /memory /workflows /system │   │  starts + stops server   │
 └──────────────┬──────────────┘   └──────────────────────────┘
                │
 ┌──────────────▼──────────────────────────────────────────────┐
@@ -60,7 +60,7 @@ this document has a bug.
 | Package | Responsibility |
 | --- | --- |
 | `@null/shared` | Domain types and zod schemas shared by every runtime. The API contract. |
-| `@null/core` | Event bus, structured logger, permission manager, tool registry, action engine (propose → evaluate → approve → execute), emergency stop, conversation manager. Runtime-agnostic. |
+| `@null/core` | Event bus, structured logger, permission manager, tool registry, action engine (propose → evaluate → approve → execute), emergency stop, context builder (system prompt + memory + history within a token budget). Runtime-agnostic. Conversation flow (tool rounds, approvals, continuation) lives in `apps/server/src/chat.ts`. |
 | `@null/ai` | `AIProvider` interface, Ollama adapter, OpenAI-compatible adapter, health checks, retry/timeout, model router with fallback, usage accounting. Uses `fetch` only. |
 | `@null/tools` | Node implementations of registered tools (filesystem within allowed roots, system info, git read/approved writes, allowlisted apps, approved scripts). |
 | `@null/memory` | `MemoryStore` interface, SQLite implementation (`node:sqlite`) with migrations, IndexedDB implementation for the browser, secret detection. |
@@ -106,24 +106,24 @@ model tool-call ─► ActionEngine.propose()
 * Server/desktop: SQLite (`node:sqlite`), WAL mode, numbered migrations in `@null/memory`.
 * Browser: IndexedDB, same `MemoryStore` interface.
 * Optional PostgreSQL sync: not implemented (see `docs/STATUS.md`).
-* Backups: `POST /backup` writes a consistent `VACUUM INTO` snapshot.
+* Backups: `POST /api/backup` writes a consistent `VACUUM INTO` snapshot to `<data dir>/backups/`.
 
 ## 4. Phased execution plan
 
-Status legend: ✅ done · 🟡 partial (see notes) · ⬜ not started
+Status legend: ✅ done · 🟡 partial · ⬜ not started. Details and verification: `docs/STATUS.md`.
 
 | Phase | Scope | Completion criteria | Status |
 | --- | --- | --- | --- |
-| 1 Foundation & branding | Monorepo, shared types, tokens, docs, test harness | Workspace installs, typechecks, tests run; brand system in `@null/ui` | see `docs/STATUS.md` |
-| 2 Desktop & web apps | Vite PWA shell with all 11 sections, responsive layout; Tauri 2 shell | Web builds; desktop Rust code compiles on supported platforms | see `docs/STATUS.md` |
-| 3 Core & AI adapters | Event bus, permissions, registry, Ollama + OpenAI adapters, router | Adapter tests against wire-compatible servers; router fallback tests | see `docs/STATUS.md` |
-| 4 Conversation & voice | Streaming chat, history, search, export, push-to-talk, TTS, AI core states | Chat streams end to end; voice uses Web Speech API where available | see `docs/STATUS.md` |
-| 5 Secure computer control | fs/system/git/apps/scripts tools, approvals, audit, emergency stop | Permission tests incl. path traversal & injection | see `docs/STATUS.md` |
-| 6 Developer workspace | Projects, git info, GitHub API, build/test monitoring | Project CRUD + git status in UI | see `docs/STATUS.md` |
-| 7 Automation engine | Workflows, triggers, conditions, retries, approvals, cancellation | Engine tests for each control path | see `docs/STATUS.md` |
-| 8 Memory & sync | Memory CRUD/search/export, project isolation, secret rejection | Store tests on SQLite | see `docs/STATUS.md` |
-| 9 Security/testing/perf | Security tests, e2e, perf checks | Playwright suite green | see `docs/STATUS.md` |
-| 10 Packaging | Tauri bundling, Vercel/Netlify config | Deploy config + installer docs | see `docs/STATUS.md` |
+| 1 Foundation & branding | Monorepo, shared types, tokens, docs, test harness | Workspace installs, typechecks, tests run; brand system in `@null/ui` | ✅ |
+| 2 Desktop & web apps | Vite PWA shell with all 11 sections, responsive layout; Tauri 2 shell | Web builds; desktop Rust code compiles on supported platforms | 🟡 desktop not built/run on Windows yet |
+| 3 Core & AI adapters | Event bus, permissions, registry, Ollama + OpenAI adapters, router | Adapter tests against wire-compatible servers; router fallback tests | ✅ |
+| 4 Conversation & voice | Streaming chat, history, search, export, push-to-talk, TTS, AI core states | Chat streams end to end; voice uses Web Speech API where available | 🟡 browser speech only; text attachments only |
+| 5 Secure computer control | fs/system/git/apps/scripts tools, approvals, audit, emergency stop | Permission tests incl. path traversal & injection | ✅ |
+| 6 Developer workspace | Projects, git info, GitHub API, build/test monitoring | Project CRUD + git status in UI | 🟡 GitHub read-only |
+| 7 Automation engine | Workflows, triggers, conditions, retries, approvals, cancellation | Engine tests for each control path | ✅ (no cron/file-watch triggers) |
+| 8 Memory & sync | Memory CRUD/search/export, project isolation, secret rejection | Store tests on SQLite | 🟡 no PostgreSQL sync, no semantic search |
+| 9 Security/testing/perf | Security tests, e2e, perf checks | Playwright suite green | 🟡 no CI pipeline, no perf budget |
+| 10 Packaging | Tauri bundling, Vercel/Netlify config | Deploy config + installer docs | 🟡 installer not produced yet |
 
 The smallest working MVP is: **server + web app where a user can chat with a local Ollama
 model (or any OpenAI-compatible endpoint) with streaming, see real system stats, and have

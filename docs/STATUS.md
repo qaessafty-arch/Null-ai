@@ -1,25 +1,45 @@
 # NULL — Implementation status
 
-Last updated 2026-12-04. This file says what works, how it was verified, and what is
+Last updated 2026-12-04 (post-build audit). This file says what works, how it was verified, and what is
 missing. If something is not listed as working, assume it does not exist yet.
 
 Legend: ✅ working and tested · 🟡 partial (limits listed) · ⬜ not implemented
 
-## How it was verified
+## How it was verified (audit of 2026-12-04)
 
 | Check | Result |
 | --- | --- |
+| `pnpm install --frozen-lockfile` | clean, reproducible |
 | `pnpm typecheck` (10 workspace projects) | clean |
-| `pnpm test` (Vitest: shared, core, ai, memory, tools, automation, server, web) | 103 tests passing |
-| `pnpm test:e2e` (Playwright, desktop + phone viewport) | 12 tests passing |
+| `pnpm test` (Vitest) | **107 passing**: shared 9, core 16, ai 16, memory 12, tools 12, automation 9, server 20, web 13 |
+| `pnpm test:e2e` (Playwright, desktop + phone viewport) | **13 passing** |
 | `pnpm test:desktop` (Rust, `null-desktop-core`) | 9 unit tests + 1 integration test that launches the real server bundle |
-| Tauri crate | `cargo check --target x86_64-pc-windows-msvc` clean. **Not built into an installer or run on Windows yet.** |
-| Server production bundle | boots; `/api/health` OK; 401 without token; secret files created `0600` |
+| `pnpm build` (web + server) | succeeds; largest chunks: React 210 KB, motion 92 KB, app shell 37 KB (pre-gzip) |
+| Tauri crate | `cargo check --target x86_64-pc-windows-msvc` clean. A native Linux build stops at missing WebKitGTK system libraries (expected in the CI container). **No installer built and not run on Windows yet.** |
+| `pnpm audit` (prod and dev) | no known vulnerabilities |
+| `cargo audit` | no vulnerabilities; 4 "unmaintained" notices (`chrono` via a Tauri build-time dependency; `zbus`/`zvariant` via the Linux keychain backend), no fixed versions available |
+| Run as documented | Option A (dev, two processes) and Option B (one process) from the README, driven in a browser: connect, chat, console clean |
+| Layout sweep | all 11 sections × 5 viewports (360, 390, 768, 1024, 1440 px) × 2 servers (no model / model online): no console errors, no failed requests, no sideways scrolling, one `h1` per page, no tap target under 24 px on phones |
 
 E2E runs the real server, SQLite and permission engine against the production web build.
 Only the model is replaced, by a test server that speaks the Ollama wire protocol
 (`apps/web/e2e/fixtures/model-server.mjs`). **NULL has not been run against a real Ollama
-or cloud model in CI.** The adapters are tested against the documented wire formats.
+or cloud model.** The adapters are tested against the documented wire formats.
+
+### Found and fixed in the audit
+
+| Problem | Effect before the fix |
+| --- | --- |
+| One-process mode (`NULL_STATIC_DIR`) did not allow the server's own origin | Every POST (chat, approvals) failed with 403. The README's own instructions didn't work. |
+| Rate limiter also counted static files | Normal navigation hit 429 on JS chunks; pages rendered blank. |
+| No-model error was dropped when the new conversation reloaded | Sending a message without a model showed nothing at all, the most common first-run case. |
+| Phone: conversation history hidden with no replacement | No way to reopen, search or start conversations on phones. |
+| Phone: Home overflowed at 360 px; panel headers squeezed text; model names broke mid-word; tap targets under 24 px | Layout and touch issues. |
+| Desktop integration test skipped silently unless an env var was set | `pnpm test:desktop` reported a pass without launching the server. |
+| Memory page bundled every zod schema | 110 KB chunk, now 10 KB. |
+| Stale docs: API error shape; ARCHITECTURE mentioned `rusqlite`, `sysinfo`, native notifications and a "conversation manager" that don't exist | Docs disagreed with the code. |
+
+Each code fix has a test that fails without it (server, unit or e2e).
 
 ## By phase
 
@@ -52,6 +72,8 @@ design tokens and primitives (`@null/ui`), ∅ brand mark, animated core with 8 
 ### 4. Conversation & voice — 🟡
 * ✅ Streaming chat, history, full-text search (SQLite FTS5), Markdown/JSON export,
   delete, Stop/interrupt, per-task model routing.
+* 🟡 A reply that fails (e.g. no model online) is shown when it happens but not stored:
+  reopening that conversation later shows your message without the explanation.
 * 🟡 Attachments: text files up to 200 KB, passed to the model as untrusted content.
   Images/PDFs ⬜.
 * 🟡 Voice uses the browser Web Speech API: push-to-talk input and spoken replies. It

@@ -1,5 +1,5 @@
 import type { MemoryCategory, MemoryInput, MemoryItem, MemoryScope } from "@null/shared";
-import { NullError, detectSecrets } from "@null/shared";
+import { NullError, detectSecrets } from "@null/shared/util";
 
 export interface MemoryQuery {
   category?: MemoryCategory;

@@ -1,5 +1,5 @@
 import type { MemoryInput, MemoryItem } from "@null/shared";
-import { NullError, newId, nowIso } from "@null/shared";
+import { NullError, newId, nowIso } from "@null/shared/util";
 import { type MemoryQuery, type MemoryStore, assertNoSecrets, matchesQuery } from "./memory.ts";
 
 const STORE = "memories";

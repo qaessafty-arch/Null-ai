@@ -41,6 +41,8 @@ export default function Assistant({ param }: { param: string | undefined }) {
   const [loadingConv, setLoadingConv] = useState(false);
   const [listTick, setListTick] = useState(0);
   const abort = useRef<AbortController | null>(null);
+  // Set when this page's own stream created the conversation (see the loader below).
+  const createdHere = useRef<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -68,13 +70,22 @@ export default function Assistant({ param }: { param: string | undefined }) {
 
   useEffect(() => {
     if (!convId || streaming) return;
+    const justCreated = createdHere.current === convId;
+    createdHere.current = null;
     let alive = true;
     setLoadingConv(true);
     api
       .get<Conversation & { messages: StoredMessage[]; actions: ActionRequest[] }>(`/api/conversations/${convId}`)
       .then((c) => {
         if (!alive) return;
-        setMessages(c.messages.map((m) => ({ id: m.id, role: m.role, content: m.content, model: m.model, providerId: m.providerId })));
+        const stored: UiMessage[] = c.messages.map((m) => ({ id: m.id, role: m.role, content: m.content, model: m.model, providerId: m.providerId }));
+        setMessages((prev) => {
+          // Failed replies are not stored by the server. Keep the one this page just showed,
+          // so the reason (e.g. no model online) doesn't vanish when the conversation reloads.
+          const failed = justCreated ? prev.filter((m) => m.role === "assistant" && m.error && !m.content).at(-1) : undefined;
+          const answered = stored.at(-1)?.role === "assistant";
+          return failed && !answered ? [...stored, failed] : stored;
+        });
         setConvActions(c.actions);
       })
       .catch((e) => alive && toast((e as Error).message, "error"))
@@ -165,6 +176,7 @@ export default function Assistant({ param }: { param: string | undefined }) {
         if (ac.signal.aborted) setAssistant("interrupted");
         setTimeout(() => setAssistant("idle"), 1600);
         if (newConv) {
+          createdHere.current = newConv;
           setConvId(newConv);
           history.replaceState(null, "", `#/assistant/${newConv}`);
         }

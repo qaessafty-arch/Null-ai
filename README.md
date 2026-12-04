@@ -17,37 +17,48 @@ approve it**.
 
 What works today and what doesn't is tracked honestly in [`docs/STATUS.md`](docs/STATUS.md).
 
-## Quick start (server + web)
+## Run it
 
-Requirements: **Node.js 22+**, **pnpm 10**, and optionally
-[Ollama](https://ollama.com) with a model pulled (`ollama pull llama3.2`).
+Requirements: **Node.js 22+** and **pnpm 10**. For answers from a model you also need
+[Ollama](https://ollama.com) running with at least one model (`ollama pull llama3.2:3b`)
+or an OpenAI-compatible endpoint. Without one, NULL starts and works, and the Assistant
+says that no model is online.
+
+### Option A: development (two terminals, hot reload)
 
 ```bash
 pnpm install
-pnpm dev:server     # NULL server on http://127.0.0.1:4317 (prints where the API token is)
-pnpm dev:web        # web app on http://localhost:5173
+pnpm dev:server     # terminal 1: API on http://127.0.0.1:4317
+pnpm dev:web        # terminal 2: web app on http://localhost:5173
 ```
 
-Open the web app, go to any section that needs the server, and enter the server address
-and the token from `~/.null/api-token`. The token is stored in that browser only.
+The server prints where its API token is: `~/.null/api-token`
+(`%USERPROFILE%\.null\api-token` on Windows). Open http://localhost:5173, open
+**Assistant**, and enter `http://127.0.0.1:4317` and the token. The connection is saved in
+that browser only.
 
-Then:
-
-1. **Models**: NULL lists the models Ollama really has. Add a cloud provider if you want
-   one; its API key is encrypted on the server and never sent back to the browser.
-2. **Settings → Permissions**: add the folders NULL may work in. By default it may
-   touch none.
-3. **Assistant**: ask "what's in notes.txt in my project folder?". NULL proposes `fs.read`;
-   you approve it, and the result goes back to the model.
-
-### Single process
+### Option B: one process (production build)
 
 ```bash
+pnpm install
 pnpm build
 NULL_STATIC_DIR="$PWD/apps/web/dist" pnpm --filter @null/server start
 ```
 
-The server then also serves the web app on the same origin.
+PowerShell: `$env:NULL_STATIC_DIR="$PWD\apps\web\dist"; pnpm --filter @null/server start`
+
+Open http://127.0.0.1:4317. The connect form already suggests that address; paste the
+token from `~/.null/api-token`.
+
+### First steps
+
+1. **Models**: NULL lists the models your providers really report. Add a cloud provider
+   if you want one; its API key is encrypted on the server and never sent back to the
+   browser.
+2. **Settings → Permissions**: add the folders NULL may work in. By default it may
+   touch none.
+3. **Assistant**: ask "what's in notes.txt in my project folder?". NULL proposes `fs.read`;
+   you approve it, then press **Continue with results** to hand the result to the model.
 
 ### Desktop (Windows)
 
@@ -89,11 +100,11 @@ packages/
 | Command | What it does |
 | --- | --- |
 | `pnpm test` | unit and integration tests (Vitest) |
-| `pnpm test:e2e` | Playwright end-to-end tests against the real server and web build |
-| `pnpm test:desktop` | Rust tests for the desktop shell |
+| `pnpm test:e2e` | Playwright end-to-end tests against the real server and web build (needs Chromium; see CONTRIBUTING) |
+| `pnpm test:desktop` | builds the server bundle, then the Rust tests for the desktop shell (incl. launching the real server) |
 | `pnpm typecheck` | TypeScript across the workspace |
 | `pnpm build` | builds server and web |
-| `pnpm audit:deps` | dependency vulnerability audit |
+| `pnpm audit:deps` | npm dependency vulnerability audit (`cargo audit` in `apps/desktop/src-tauri` for Rust) |
 
 ## Documentation
 

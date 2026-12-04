@@ -35,6 +35,9 @@ export default function Memory({ param }: { param: string | undefined }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [tick, setTick] = useState(0);
   const [adding, setAdding] = useState(param === "new");
+  useEffect(() => {
+    if (param === "new") setAdding(true);
+  }, [param]);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
 

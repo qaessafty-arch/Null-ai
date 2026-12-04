@@ -9,8 +9,8 @@ the source of truth for field names and limits.
 
 * Every endpoint except `GET /api/health` needs `Authorization: Bearer <token>`.
   The token comes from `NULL_API_TOKEN` or `<data dir>/api-token`.
-* Browser requests must come from an origin in `NULL_ALLOWED_ORIGINS`; others get `403`.
-* Errors look like `{ "error": "<code>", "message": "<what happened>" }`.
+* Browser requests must come from an origin in `NULL_ALLOWED_ORIGINS`; others get `403`. When the server serves the web app (`NULL_STATIC_DIR`), its own `http://127.0.0.1:<port>` and `http://localhost:<port>` origins are allowed automatically.
+* Errors look like `{ "error": { "code": "<code>", "message": "<what happened>" } }`.
 
 | Status | Meaning |
 | --- | --- |
@@ -19,7 +19,7 @@ the source of truth for field names and limits.
 | `404` | not found |
 | `422` | request body or query failed validation (message lists the fields) |
 | `423` | emergency stop is active |
-| `429` | rate limited |
+| `429` | rate limited (API routes only; default 600 requests/minute, `NULL_RATE_LIMIT`) |
 
 ## Streaming (Server-Sent Events)
 
