@@ -189,6 +189,8 @@ export const AppEntry = z.object({
   /** Absolute path to an executable. Arguments are fixed and never model supplied. */
   command: z.string().min(1).max(1024),
   args: z.array(z.string().max(512)).max(16).default([]),
+  /** If true, a single path argument (validated against allowed roots) may be appended. */
+  acceptsPath: z.boolean().default(false),
 });
 export type AppEntry = z.infer<typeof AppEntry>;
 
