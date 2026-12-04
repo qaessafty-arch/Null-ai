@@ -1,0 +1,122 @@
+# NULL — Implementation status
+
+Last updated 2026-12-04. This file says what works, how it was verified, and what is
+missing. If something is not listed as working, assume it does not exist yet.
+
+Legend: ✅ working and tested · 🟡 partial (limits listed) · ⬜ not implemented
+
+## How it was verified
+
+| Check | Result |
+| --- | --- |
+| `pnpm typecheck` (10 workspace projects) | clean |
+| `pnpm test` (Vitest: shared, core, ai, memory, tools, automation, server, web) | 103 tests passing |
+| `pnpm test:e2e` (Playwright, desktop + phone viewport) | 12 tests passing |
+| `pnpm test:desktop` (Rust, `null-desktop-core`) | 9 unit tests + 1 integration test that launches the real server bundle |
+| Tauri crate | `cargo check --target x86_64-pc-windows-msvc` clean. **Not built into an installer or run on Windows yet.** |
+| Server production bundle | boots; `/api/health` OK; 401 without token; secret files created `0600` |
+
+E2E runs the real server, SQLite and permission engine against the production web build.
+Only the model is replaced, by a test server that speaks the Ollama wire protocol
+(`apps/web/e2e/fixtures/model-server.mjs`). **NULL has not been run against a real Ollama
+or cloud model in CI.** The adapters are tested against the documented wire formats.
+
+## By phase
+
+### 1. Foundation & branding — ✅
+pnpm monorepo, shared zod contract (`@null/shared`), strict TypeScript, Vitest projects,
+design tokens and primitives (`@null/ui`), ∅ brand mark, animated core with 8 states.
+
+### 2. Desktop & web apps — 🟡
+* ✅ Web: Vite PWA with all 11 sections, responsive (rail → icon rail at 1100px → bottom
+  bar at 720px), service worker for the app shell (never caches `/api`).
+* ✅ Hosting config: `vercel.json` and `netlify.toml` with security headers.
+* 🟡 Desktop (Tauri 2): local server launch with per-launch token, master key in the OS
+  keychain, tray + **Ctrl+Shift+Backspace** emergency stop, server stopped on exit.
+  Limits:
+  * Requires **Node.js 22+ on PATH**. A bundled Node sidecar is ⬜.
+  * Compile-checked only; installer build and run on Windows are ⬜ verified.
+  * Native OS notifications ⬜ (in-app toasts are used).
+  * Auto-update ⬜.
+  * Code signing ⬜.
+
+### 3. Core & AI adapters — ✅
+* Event bus, redacting logger, permission manager, tool registry, action engine.
+* Ollama and OpenAI-compatible adapters with streaming, tool calls, health, retries,
+  timeouts and usage.
+* Model router with four routing modes, fallback before the first token only, and no
+  silent fallback from a pinned model.
+* Hardware-based local model recommendations (🟡 heuristic, by RAM/CPU only; no GPU
+  detection).
+
+### 4. Conversation & voice — 🟡
+* ✅ Streaming chat, history, full-text search (SQLite FTS5), Markdown/JSON export,
+  delete, Stop/interrupt, per-task model routing.
+* 🟡 Attachments: text files up to 200 KB, passed to the model as untrusted content.
+  Images/PDFs ⬜.
+* 🟡 Voice uses the browser Web Speech API: push-to-talk input and spoken replies. It
+  depends on the browser. In Chrome, recognition audio is processed by Google's service;
+  the Privacy panel says so. Local speech recognition ⬜.
+* ⬜ Wake word (by design: push-to-talk only, no background listening).
+
+### 5. Secure computer control — ✅
+* Tools:
+  * `fs.list`, `fs.read`, `fs.search`, `fs.write`, `fs.mkdir`, `fs.move`, `fs.trash`
+    (recoverable)
+  * `git.status`, `git.log`, `git.diff`, `git.branches`, `git.commit`, `git.push`
+  * `apps.launch` (allowlist), `scripts.run` (approved scripts), `system.info`
+* Allowed-root scoping with symlink resolution; sensitive-file blocklist.
+* Risk levels with approvals, typed confirmation and double approval for elevated actions.
+* Timeouts, cancellation, audit log, emergency stop.
+* No shell tool exists.
+* Elevated actions (off by default) apply to approved scripts the user marks `elevated`. NULL never raises privileges itself (no UAC/sudo prompt); the script runs as the user.
+
+### 6. Developer workspace — 🟡
+* ✅ Projects CRUD, git status/log/diff/branches, approved commit/push (off by default).
+* ✅ GitHub: token stored encrypted; repo info, open PRs and recent Actions runs (read-only).
+* ⬜ Creating PRs or issues from NULL.
+* 🟡 Build/test monitoring is only `scripts.run` with approved scripts plus GitHub
+  Actions run status. There is no live log streaming.
+
+### 7. Automation engine — ✅ (🟡 triggers)
+* Steps: tool, approval gate, delay. Conditions, retries with backoff, `onError`
+  continue, cancellation, live permission plan.
+* Triggers:
+  * Manual.
+  * Interval: runs only while the server is running; missed runs are not caught up.
+  * Event: fired via `POST /api/workflow-events`, e.g. from a git hook.
+* ⬜ Cron expressions, file-watch triggers.
+
+### 8. Memory & sync — 🟡
+* ✅ Memory CRUD, search, export, project isolation, secret rejection.
+* ✅ SQLite (server) and IndexedDB (browser) behind one interface.
+* ⬜ Semantic/embedding search (keyword/FTS only).
+* ⬜ **PostgreSQL sync**: no interface or implementation yet. Memories marked `cloud`
+  are rejected by the server rather than silently stored locally.
+
+### 9. Security, testing, performance — 🟡
+* ✅ Security tests:
+  * path traversal, symlink escape, option injection in git refs
+  * prompt injection in file content
+  * secret redaction
+  * token auth, origin allowlist
+  * API keys never returned
+* ✅ Playwright e2e for chat, approval flow, denial, emergency stop, connect/offline
+  states and phone layout.
+* 🟡 Performance: code-split per page, virtualized long lists, motion loaded lazily.
+  No formal benchmarks or Lighthouse budget in CI.
+* ⬜ CI pipeline configuration (GitHub Actions).
+* ⬜ Third-party security audit.
+
+### 10. Packaging — 🟡
+* ✅ Web: Vercel/Netlify config; server can also serve the web build itself
+  (`NULL_STATIC_DIR`).
+* 🟡 Desktop: NSIS/MSI bundle configured; not yet produced (see phase 2).
+
+## Known issues
+
+* The hosted web app (HTTPS) calling a server on `http://127.0.0.1` relies on browsers
+  treating loopback as trustworthy. Recent Chrome versions may ask for *local network
+  access* permission. You must also add the hosted origin to `NULL_ALLOWED_ORIGINS`.
+* `node:sqlite` prints an "experimental" warning on Node 22; the warning is suppressed
+  in the start scripts.

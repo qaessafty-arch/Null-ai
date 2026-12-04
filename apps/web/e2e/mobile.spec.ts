@@ -9,7 +9,7 @@ test("phone layout uses the bottom bar and never scrolls sideways", async ({ pag
   // horizontal overflow makes mobile browsers zoom out and breaks the fixed bottom bar.
   const perms = await api(request, "GET", "/api/settings/permissions");
   await api(request, "PUT", "/api/settings/permissions", { ...perms.body, allowedRoots: [E2E.root] });
-  await request.fetch(`${E2E.server}/api/chat`, { method: "POST", headers: { authorization: `Bearer ${E2E.token}` }, data: { message: "read the file" } });
+  await request.fetch(`${E2E.server}/api/chat`, { method: "POST", headers: { authorization: `Bearer ${E2E.token}` }, data: { message: "read the file", toolsEnabled: true } });
 
   await page.goto("/");
   await expect(page.getByText("Needs you")).toBeVisible();

@@ -203,6 +203,12 @@ describe("memory, projects, workflows, emergency stop", () => {
     expect((await api("GET", `/api/workflows/${wf.id}/plan`)).json()[0]).toMatchObject({ permission: "approval", risk: "read" });
     const run = (await api("POST", `/api/workflows/${wf.id}/run`)).json();
     expect(run.status).toBe("running");
+
+    await api("POST", "/api/workflows", { name: "On push", trigger: { type: "event", event: "git.pushed" }, steps: [{ id: "info", type: "tool", name: "System info", toolId: "system.info", input: {} }] });
+    expect((await api("POST", "/api/workflow-events", { event: "unrelated" })).json().runs).toHaveLength(0);
+    const fired = (await api("POST", "/api/workflow-events", { event: "git.pushed" })).json();
+    expect(fired.runs).toHaveLength(1);
+    expect(fired.runs[0].trigger).toBe("event:git.pushed");
   });
 
   it("emergency stop blocks chat and actions until resume", async () => {

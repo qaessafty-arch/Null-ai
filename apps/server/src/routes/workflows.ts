@@ -36,6 +36,14 @@ export function workflowRoutes(app: FastifyInstance, ctx: NullContext) {
     if (!wf) throw new NullError("not_found", "Workflow not found.", 404);
     return executionPlan(wf, ctx.registry, ctx.permissions);
   });
+  /** Fires an event trigger (e.g. from a git hook or script). Runs still go through approvals. */
+  app.post("/api/workflow-events", async (req) => {
+    const { event } = parse(z.object({ event: z.string().min(1).max(80) }), req.body);
+    if (ctx.actions.isHalted) throw new NullError("halted", "Emergency stop is active.", 423);
+    const runs = ctx.workflows.emitEvent(event, ctx.store.listWorkflows());
+    ctx.log.info("Workflow event fired", { event, runs: runs.length });
+    return { event, runs };
+  });
   app.post("/api/workflows/:id/run", async (req) => {
     const wf = ctx.store.getWorkflow((req.params as { id: string }).id);
     if (!wf) throw new NullError("not_found", "Workflow not found.", 404);

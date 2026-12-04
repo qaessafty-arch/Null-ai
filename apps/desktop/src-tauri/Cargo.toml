@@ -3,7 +3,6 @@ name = "null-desktop"
 version = "0.1.0"
 edition = "2021"
 description = "NULL desktop shell (Tauri 2)"
-license = "MIT"
 default-run = "null-desktop"
 
 [lib]

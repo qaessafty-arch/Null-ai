@@ -105,7 +105,7 @@ model tool-call ─► ActionEngine.propose()
 
 * Server/desktop: SQLite (`node:sqlite`), WAL mode, numbered migrations in `@null/memory`.
 * Browser: IndexedDB, same `MemoryStore` interface.
-* Optional PostgreSQL sync: Phase 8 (interface defined, not yet implemented).
+* Optional PostgreSQL sync: not implemented (see `docs/STATUS.md`).
 * Backups: `POST /backup` writes a consistent `VACUUM INTO` snapshot.
 
 ## 4. Phased execution plan
