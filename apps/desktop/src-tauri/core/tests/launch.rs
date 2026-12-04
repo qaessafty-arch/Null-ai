@@ -1,20 +1,24 @@
 //! Launches the real NULL server bundle the way the desktop app does.
-//! Runs when NULL_SERVER_BUNDLE points at apps/server/dist/server.mjs
-//! (`pnpm --filter @null/server build`); otherwise it is skipped with a note.
+//! Uses apps/server/dist/server.mjs (or NULL_SERVER_BUNDLE). `pnpm test:desktop` builds it first.
 
 use null_desktop_core::*;
 use std::time::Duration;
 
 #[test]
 fn launches_real_server_and_stops_it() {
-    let Ok(script) = std::env::var("NULL_SERVER_BUNDLE") else {
-        eprintln!("skipped: set NULL_SERVER_BUNDLE to the built server bundle to run this test");
+    // Default: the bundle `pnpm --filter @null/server build` writes, relative to this crate.
+    let default = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../server/dist/server.mjs");
+    let script = std::env::var("NULL_SERVER_BUNDLE").map(std::path::PathBuf::from).unwrap_or(default);
+    if !script.exists() {
+        // Required in CI (NULL_REQUIRE_SERVER_BUNDLE=1) so a missing build can't pass silently.
+        assert!(std::env::var("NULL_REQUIRE_SERVER_BUNDLE").is_err(), "server bundle not found at {}", script.display());
+        eprintln!("SKIPPED: server bundle not found at {}. Run `pnpm --filter @null/server build` first.", script.display());
         return;
-    };
+    }
     let data = std::env::temp_dir().join(format!("null-desktop-test-{}", random_hex(4).unwrap()));
     let launch = ServerLaunch {
         node: find_node(std::env::var("NULL_NODE").ok().as_deref()).expect("node 22+"),
-        script: script.into(),
+        script,
         data_dir: data.clone(),
         port: free_port().unwrap(),
         token: random_hex(32).unwrap(),

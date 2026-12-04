@@ -129,7 +129,7 @@ function ProviderCard({ p, onChanged }: { p: ProviderRow; onChanged: () => void 
           <Button size="sm" variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? "Close" : "Configure"}</Button>
         </div>
       </div>
-      {p.health?.error && <p className="small form-error">{p.health.error}{p.kind === "ollama" && p.health.status === "offline" ? " — start Ollama with `ollama serve`." : ""}</p>}
+      {p.health?.error && <p className="small form-error">{p.health.error}{p.kind === "ollama" && p.health.status === "offline" ? <> Start Ollama with <code>ollama serve</code>.</> : null}</p>}
       {!!p.health?.models.length && (
         <ul className="model-list">
           {p.health.models.map((m) => {

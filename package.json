@@ -12,7 +12,7 @@
     "dev:web": "pnpm --filter @null/web dev",
     "dev:desktop": "pnpm --filter @null/desktop dev",
     "build:desktop": "pnpm --filter @null/desktop build",
-    "test:desktop": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml -p null-desktop-core",
+    "test:desktop": "pnpm --filter @null/server build && cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml -p null-desktop-core",
     "build": "pnpm -r --filter=!@null/desktop build",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",

@@ -27,6 +27,9 @@ export default function Assistant({ param }: { param: string | undefined }) {
   const { prefs, setAssistant, actions: liveActions, toast, halted } = useApp();
   const [convId, setConvId] = useState<string | null>(param && param !== "new" ? param : null);
   const [messages, setMessages] = useState<UiMessage[]>([]);
+  // Phones: the conversation list is a full-screen panel opened from the chat header.
+  const [historyOpen, setHistoryOpen] = useState(false);
+  useEffect(() => setHistoryOpen(false), [param]);
   const [convActions, setConvActions] = useState<ActionRequest[]>([]);
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -230,13 +233,18 @@ export default function Assistant({ param }: { param: string | undefined }) {
   };
 
   return (
-    <div className="assistant">
+    <div className="assistant" data-history={historyOpen || undefined}>
       <h1 className="sr-only">Assistant</h1>
       <aside className="conv-list" aria-label="Conversations">
         <div className="conv-list-head">
-          <Button variant="primary" onClick={() => navigate("assistant", "new")}>
-            New conversation
-          </Button>
+          <div className="row-between">
+            <Button variant="primary" onClick={() => navigate("assistant", "new")}>
+              New conversation
+            </Button>
+            <Button className="history-close" variant="ghost" onClick={() => setHistoryOpen(false)}>
+              Close
+            </Button>
+          </div>
           <input className="n-input" placeholder="Search history" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search conversations" />
         </div>
         {conversations.loading && !conversations.data ? (
@@ -262,6 +270,9 @@ export default function Assistant({ param }: { param: string | undefined }) {
       <section className="chat" aria-label="Conversation">
         <header className="chat-head">
           <div className="chat-controls">
+            <Button className="history-open" size="sm" onClick={() => setHistoryOpen(true)} aria-expanded={historyOpen}>
+              History
+            </Button>
             <select className="n-input" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model">
               <option value="">Automatic ({prefs?.routingMode.replace("-", " ") ?? "prefer local"})</option>
               {modelOptions.map((o) => (

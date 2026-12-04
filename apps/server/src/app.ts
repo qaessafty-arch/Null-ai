@@ -26,7 +26,9 @@ export async function buildApp(config: ServerConfig, opts: BuildOptions = {}): P
     allowedHeaders: ["authorization", "content-type"],
     maxAge: 600,
   });
-  await app.register(rateLimit, { max: config.rateLimitPerMinute, timeWindow: "1 minute" });
+  // Limits API calls (slows token guessing). Static files of the web app are not limited:
+  // one page load fetches many assets, and a 429 on a JS chunk breaks the whole page.
+  await app.register(rateLimit, { max: config.rateLimitPerMinute, timeWindow: "1 minute", allowList: (req) => !req.url.startsWith("/api/") });
 
   app.addHook("onSend", async (_req, reply) => {
     reply.header("x-content-type-options", "nosniff");

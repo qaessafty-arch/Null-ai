@@ -169,11 +169,14 @@ textarea {
 }
 .n-panel > header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.6rem 1rem;
   margin-bottom: 0.85rem;
 }
+/* Title and hint keep a readable width; actions wrap below on narrow panels. */
+.n-panel > header > :first-child { flex: 1 1 15rem; min-width: 0; }
 .n-panel > header h2 {
   font-size: var(--t-md);
   font-weight: 600;
@@ -275,8 +278,8 @@ textarea.n-input {
 }
 .n-switch input {
   appearance: none;
-  width: 36px;
-  height: 20px;
+  width: 42px;
+  height: 24px;
   border-radius: 999px;
   background: var(--trench-2);
   position: relative;
@@ -290,14 +293,14 @@ textarea.n-input {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--frost);
   transition: transform 0.15s var(--ease);
 }
 .n-switch input:checked { background: var(--arc); }
-.n-switch input:checked::after { transform: translateX(16px); }
+.n-switch input:checked::after { transform: translateX(18px); }
 
 .n-code {
   font-family: var(--font-code);

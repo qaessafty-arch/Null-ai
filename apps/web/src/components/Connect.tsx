@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button, EmptyState, Field, Input, NullMark, Panel, Skeleton } from "@null/ui";
 import { isDesktop } from "../lib/connection.ts";
 import { useApp } from "../lib/store.tsx";
@@ -9,6 +9,14 @@ export function ConnectForm() {
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // If this page is served by a NULL server (single-process mode), suggest that server.
+  useEffect(() => {
+    if (!location.protocol.startsWith("http")) return;
+    fetch("/api/health", { signal: AbortSignal.timeout(2000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h: { name?: string } | null) => h?.name === "NULL" && setUrl(location.origin))
+      .catch(() => {});
+  }, []);
   return (
     <form
       className="connect-form"
@@ -56,7 +64,7 @@ export function RequireServer({ children, feature }: { children: ReactNode; feat
     return (
       <div className="page">
         <EmptyState title="The NULL server is not reachable" action={<Button variant="primary" onClick={() => api && connect(api.conn).catch(() => {})}>Try again</Button>}>
-          {feature} runs on the NULL server{isDesktop() ? ", which the desktop app starts for you. Restart the app if this persists." : ". Start it with `pnpm dev:server`, then try again."}
+          {feature} runs on the NULL server{isDesktop() ? ", which the desktop app starts for you. Restart the app if this persists." : <>. Start it with <code>pnpm dev:server</code>, then try again.</>}
         </EmptyState>
       </div>
     );

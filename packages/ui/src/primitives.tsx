@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode, InputHTMLAttributes } from "react";
 
-export function Button({ variant, size, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" | "approve"; size?: "sm" }) {
-  return <button type="button" className="n-btn" data-variant={variant} data-size={size} {...rest} />;
+export function Button({ variant, size, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" | "approve"; size?: "sm" }) {
+  return <button type="button" className={className ? `n-btn ${className}` : "n-btn"} data-variant={variant} data-size={size} {...rest} />;
 }
 
 export function Panel({ title, hint, actions, children, className, id }: { title?: ReactNode; hint?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string; id?: string }) {
