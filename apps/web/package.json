@@ -1,0 +1,35 @@
+{
+  "name": "@null/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:e2e": "playwright test --trace off"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/saira": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@null/memory": "workspace:*",
+    "@null/shared": "workspace:*",
+    "@null/ui": "workspace:*",
+    "@tanstack/react-virtual": "^3.14.32",
+    "motion": "^15.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.1"
+  }
+}

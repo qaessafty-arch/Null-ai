@@ -1,0 +1,10 @@
+{
+  "name": "NULL",
+  "short_name": "NULL",
+  "description": "Personal AI operating environment. Build. Execute. Automate.",
+  "start_url": "/#/home",
+  "display": "standalone",
+  "background_color": "#04060c",
+  "theme_color": "#04060c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
