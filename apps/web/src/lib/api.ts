@@ -150,3 +150,17 @@ export async function readSse(body: ReadableStream<Uint8Array>, onEvent: (name: 
     signal.removeEventListener("abort", abort);
   }
 }
+
+/**
+ * Explains a failed connection. The browser reports a CORS refusal the same way as a server
+ * that is down, so probe the server without CORS: an opaque answer means it is running and
+ * the page's origin is not in NULL_ALLOWED_ORIGINS.
+ */
+export async function explainUnreachable(serverUrl: string, origin: string, probe: typeof fetch = fetch): Promise<string> {
+  try {
+    await probe(serverUrl.replace(/\/+$/, "") + "/api/health", { mode: "no-cors", signal: AbortSignal.timeout(3000) });
+  } catch {
+    return "Cannot reach the NULL server. Is it running?";
+  }
+  return `The server is running but doesn't accept requests from this page (${origin}). Restart it with NULL_ALLOWED_ORIGINS set to include ${origin}, or open the app at http://localhost:5173.`;
+}

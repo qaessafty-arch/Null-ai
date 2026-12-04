@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, EmptyState, Field, Input, NullMark, Panel, Skeleton } from "@null/ui";
+import { ApiError, explainUnreachable } from "../lib/api.ts";
 import { isDesktop } from "../lib/connection.ts";
 import { useApp } from "../lib/store.tsx";
 
@@ -28,7 +29,8 @@ export function ConnectForm() {
           await connect({ url: url.trim(), token: token.trim() });
           toast("Connected to NULL server.", "ok");
         } catch (err) {
-          setError((err as Error).message);
+          const offline = err instanceof ApiError && err.code === "offline";
+          setError(offline ? await explainUnreachable(url.trim(), location.origin) : (err as Error).message);
         } finally {
           setBusy(false);
         }

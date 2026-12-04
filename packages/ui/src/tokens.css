@@ -176,7 +176,7 @@ textarea {
   margin-bottom: 0.85rem;
 }
 /* Title and hint keep a readable width; actions wrap below on narrow panels. */
-.n-panel > header > :first-child { flex: 1 1 15rem; min-width: 0; }
+.n-panel > header > :first-child { flex: 1 1 auto; min-width: 0; }
 .n-panel > header h2 {
   font-size: var(--t-md);
   font-weight: 600;

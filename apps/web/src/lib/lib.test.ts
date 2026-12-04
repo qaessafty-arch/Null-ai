@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { readSse } from "./api.ts";
+import { explainUnreachable, readSse } from "./api.ts";
 import { loadConnection, saveConnection } from "./connection.ts";
 import { ago, bytes, duration, greeting } from "./format.ts";
 import { navigate, ROUTES } from "./router.ts";
@@ -88,5 +88,20 @@ describe("connection", () => {
     } finally {
       delete window.__TAURI_INTERNALS__;
     }
+  });
+});
+
+describe("explainUnreachable", () => {
+  it("blames the origin when the server answers a no-cors probe", async () => {
+    const probe = (async () => new Response(null)) as typeof fetch;
+    const msg = await explainUnreachable("http://127.0.0.1:4317/", "https://null.example", probe);
+    expect(msg).toContain("doesn't accept requests from this page (https://null.example)");
+    expect(msg).toContain("NULL_ALLOWED_ORIGINS");
+  });
+  it("says the server is down when the probe fails too", async () => {
+    const probe = (async () => {
+      throw new TypeError("Failed to fetch");
+    }) as typeof fetch;
+    expect(await explainUnreachable("http://127.0.0.1:4317", "http://localhost:5173", probe)).toBe("Cannot reach the NULL server. Is it running?");
   });
 });
