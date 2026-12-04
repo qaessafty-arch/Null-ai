@@ -235,3 +235,22 @@ describe("ToolRegistry", () => {
     expect(() => registry.register(registry.get("test.read")!)).toThrow(/already/);
   });
 });
+
+describe("ActionEngine retry", () => {
+  it("re-runs only approved failed actions with the same input", async () => {
+    const { engine, registry } = setup();
+    let calls = 0;
+    registry.register(
+      defineTool({ id: "test.flaky", title: "", description: "", category: "system", input: z.object({}), risk: "write", summarize: () => "flaky",
+        execute: async () => { if (++calls < 2) throw new Error("boom"); return "ok"; } }),
+    );
+    const a = await engine.propose({ toolId: "test.flaky", input: {}, requestedBy: "workflow" });
+    await expect(engine.execute(a.id, { retry: true })).rejects.toMatchObject({ code: "not_approved" });
+    engine.approve(a.id);
+    expect((await engine.execute(a.id)).status).toBe("failed");
+    const again = await engine.execute(a.id, { retry: true });
+    expect(again.status).toBe("succeeded");
+    expect(again.error).toBeUndefined();
+    await expect(engine.execute(a.id, { retry: true })).rejects.toMatchObject({ code: "not_approved" });
+  });
+});

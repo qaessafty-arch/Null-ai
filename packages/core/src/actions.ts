@@ -119,10 +119,15 @@ export class ActionEngine {
     return next;
   }
 
-  async execute(id: string): Promise<ActionRequest> {
+  /**
+   * Execute an approved action. `retry` re-runs a failed/timed-out action with the
+   * exact input that was approved (inputs are immutable), so the approval still applies.
+   */
+  async execute(id: string, opts: { retry?: boolean } = {}): Promise<ActionRequest> {
     const action = this.require(id);
     if (this.halted) throw new NullError("halted", "Emergency stop is active.", 423);
-    if (action.status !== "approved") throw new NullError("not_approved", `Action is ${action.status}; it must be approved first.`, 409);
+    const retryable = opts.retry && (action.status === "failed" || action.status === "timeout") && action.decidedAt !== undefined && action.approvalsGiven >= action.approvalsRequired;
+    if (action.status !== "approved" && !retryable) throw new NullError("not_approved", `Action is ${action.status}; it must be approved first.`, 409);
     const tool = this.deps.registry.get(action.toolId);
     if (!tool) throw new NullError("unknown_tool", `Tool ${action.toolId} is no longer registered.`, 404);
 
@@ -130,7 +135,8 @@ export class ActionEngine {
     this.running.set(id, controller);
     const timeoutMs = tool.timeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
     const timer = setTimeout(() => controller.abort(new NullError("timeout", `Timed out after ${timeoutMs} ms`)), timeoutMs);
-    this.store({ ...action, status: "running", startedAt: nowIso() });
+    const { error: _prevError, result: _prevResult, finishedAt: _prevFinished, ...fresh } = action;
+    this.store({ ...fresh, status: "running", startedAt: nowIso() });
 
     let final: ActionRequest;
     try {
