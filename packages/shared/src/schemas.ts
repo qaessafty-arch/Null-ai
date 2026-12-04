@@ -112,7 +112,10 @@ export type Attachment = z.infer<typeof Attachment>;
 
 export const ChatRequest = z.object({
   conversationId: Id.optional(),
-  message: z.string().min(1).max(100_000),
+  /** May be empty only when continuing with action results. */
+  message: z.string().max(100_000).default(""),
+  /** Finished action ids whose results are fed back to the model (continue after approval). */
+  actionResults: z.array(z.string()).max(20).optional(),
   providerId: z.string().optional(),
   model: z.string().optional(),
   mode: RoutingMode.optional(),
@@ -121,8 +124,27 @@ export const ChatRequest = z.object({
   attachments: z.array(Attachment).max(10).optional(),
   toolsEnabled: z.boolean().default(false),
   systemPrompt: z.string().max(10_000).optional(),
-});
+}).refine((r) => r.message.trim().length > 0 || (r.actionResults?.length ?? 0) > 0, { message: "message is required", path: ["message"] });
 export type ChatRequest = z.infer<typeof ChatRequest>;
+
+export const Preferences = z.object({
+  userName: z.string().max(60).default(""),
+  routingMode: RoutingMode.default("prefer-local"),
+  defaultProviderId: z.string().nullable().default(null),
+  defaultModel: z.string().nullable().default(null),
+  allowFallback: z.boolean().default(true),
+  assistantName: z.string().min(1).max(40).default("NULL"),
+  personality: z.enum(["precise", "friendly", "terse", "mentor"]).default("precise"),
+  voiceName: z.string().max(200).nullable().default(null),
+  speechRate: z.number().min(0.5).max(2).default(1),
+  speakResponses: z.boolean().default(false),
+  toolsEnabled: z.boolean().default(true),
+  useMemory: z.boolean().default(true),
+});
+export type Preferences = z.infer<typeof Preferences>;
+
+export const ProviderInput = ProviderConfig.omit({ hasApiKey: true });
+export type ProviderInput = z.infer<typeof ProviderInput>;
 
 /* ─────────────────────────── Actions ─────────────────────────── */
 

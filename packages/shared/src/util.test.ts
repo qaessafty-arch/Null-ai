@@ -47,6 +47,7 @@ describe("schemas", () => {
   it("applies chat request defaults and limits", () => {
     expect(ChatRequest.parse({ message: "hi" }).toolsEnabled).toBe(false);
     expect(() => ChatRequest.parse({ message: "" })).toThrow();
+    expect(ChatRequest.parse({ actionResults: ["act_1"] }).message).toBe("");
   });
   it("defaults permissions to the safest values", () => {
     const p = PermissionSettings.parse({});
