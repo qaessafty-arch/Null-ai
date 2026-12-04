@@ -231,6 +231,7 @@ export default function Assistant({ param }: { param: string | undefined }) {
 
   return (
     <div className="assistant">
+      <h1 className="sr-only">Assistant</h1>
       <aside className="conv-list" aria-label="Conversations">
         <div className="conv-list-head">
           <Button variant="primary" onClick={() => navigate("assistant", "new")}>

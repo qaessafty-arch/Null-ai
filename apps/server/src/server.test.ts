@@ -120,6 +120,20 @@ describe("chat", () => {
     expect(conv.messages[1]).toMatchObject({ providerId: "ollama", promptTokens: 4, completionTokens: 6 });
   });
 
+  it("streams over a real socket and closes the response (POST bodies must not abort the stream)", async () => {
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    const { port } = app.server.address() as AddressInfo;
+    const res = await fetch(`http://127.0.0.1:${port}/api/chat`, {
+      method: "POST",
+      headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ message: "hi", toolsEnabled: false }),
+      signal: AbortSignal.timeout(5000),
+    });
+    expect(res.headers.get("content-type")).toContain("text/event-stream");
+    const events = sse(await res.text()); // resolves only if the server ends the response
+    expect(events.map((e) => e.type)).toEqual(["start", "delta", "usage", "done"]);
+  });
+
   it("model tool calls become pending actions; approval then continuation completes the turn", async () => {
     await api("PUT", "/api/settings/permissions", { allowedRoots: [dir], autoApproveReads: false });
     const first = sse((await api("POST", "/api/chat", { message: "what does notes.txt say?", toolsEnabled: true })).body);

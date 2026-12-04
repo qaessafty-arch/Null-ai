@@ -268,8 +268,9 @@ a { color: var(--arc-glow); }
 .resources dt { font-family: var(--font-ui); color: var(--haze); font-size: var(--t-sm); }
 .resources dd { margin: 0; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
 .resources .n-meter { grid-column: 1 / -1; }
-.activity-list li { display: flex; justify-content: space-between; gap: 1rem; }
-.activity-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-list li { display: flex; justify-content: space-between; gap: 1rem; min-width: 0; }
+.activity-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.activity-list li small { flex: none; }
 .run-row { display: flex; justify-content: space-between; align-items: center; text-decoration: none; color: var(--frost); padding: 0.4rem 0; }
 
 /* ── Action cards: amber edge while waiting on the user ── */

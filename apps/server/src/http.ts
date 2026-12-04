@@ -11,7 +11,8 @@ export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T
 }
 
 /** Open a Server-Sent Events stream on a raw reply. Returns a sender and a close function. */
-export function openSse(req: FastifyRequest, reply: FastifyReply, origin: string | undefined) {
+/** `origin` has already been checked against the allowlist by the onRequest hook. */
+export function openSse(_req: FastifyRequest, reply: FastifyReply, origin: string | undefined) {
   reply.hijack();
   const res = reply.raw;
   res.writeHead(200, {
@@ -21,11 +22,17 @@ export function openSse(req: FastifyRequest, reply: FastifyReply, origin: string
     "x-accel-buffering": "no",
     ...(origin ? { "access-control-allow-origin": origin, vary: "Origin" } : {}),
   });
+  res.flushHeaders();
+  // Watch the *response*: in Node 22 the request emits "close" as soon as its body has been
+  // read, which for a POST stream is immediately, not when the client goes away.
   let closed = false;
   const controller = new AbortController();
-  req.raw.on("close", () => {
+  const closeHandlers: (() => void)[] = [];
+  res.on("close", () => {
     closed = true;
-    controller.abort();
+    clearInterval(heartbeat);
+    if (!res.writableFinished) controller.abort();
+    for (const fn of closeHandlers) fn();
   });
   const heartbeat = setInterval(() => !closed && res.write(": ping\n\n"), 15_000);
   return {
@@ -36,14 +43,11 @@ export function openSse(req: FastifyRequest, reply: FastifyReply, origin: string
     },
     close() {
       clearInterval(heartbeat);
-      if (!closed) res.end();
+      if (!res.writableEnded) res.end();
       closed = true;
     },
     onClose(fn: () => void) {
-      req.raw.on("close", () => {
-        clearInterval(heartbeat);
-        fn();
-      });
+      closeHandlers.push(fn);
     },
   };
 }

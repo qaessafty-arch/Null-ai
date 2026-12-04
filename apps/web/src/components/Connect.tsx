@@ -26,7 +26,7 @@ export function ConnectForm() {
         }
       }}
     >
-      <Field label="Server address" hint="Where `pnpm dev:server` or the desktop app is running.">
+      <Field label="Server address" hint="Where the NULL server or desktop app is running.">
         <Input value={url} onChange={(e) => setUrl(e.target.value)} required inputMode="url" />
       </Field>
       <Field label="API token" hint="Printed when the server starts; stored in the api-token file in your NULL data folder.">
