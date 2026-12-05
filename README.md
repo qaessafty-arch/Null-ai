@@ -65,8 +65,10 @@ token from `~/.null/api-token`.
 ### First steps
 
 1. **Models**: NULL lists the models your providers really report. Add a cloud provider
-   if you want one; its API key is encrypted on the server and never sent back to the
-   browser.
+   if you want one (Add provider has one-step setups for Gemini, Groq, OpenRouter,
+   Cloudflare Workers AI and OpenAI); its API key is encrypted on the server and never sent
+   back to the browser. Pick a default profile (Automatic, Fast, Smart, Coding, Private or
+   Offline). Models the provider reports as paid are used only when you choose them.
 2. **Settings → Permissions**: add the folders NULL may work in. By default it may
    touch none.
 3. **Assistant**: ask "what's in notes.txt in my project folder?". NULL proposes `fs.read`;

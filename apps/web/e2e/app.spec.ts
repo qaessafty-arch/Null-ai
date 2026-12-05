@@ -66,6 +66,18 @@ test.describe("connected", () => {
     await expect(page.getByText(/Memory/).first()).toBeVisible();
   });
 
+  test("provider presets validate input before anything is saved", async ({ page }) => {
+    await page.goto("/#/models");
+    await page.getByRole("button", { name: "Add provider" }).click();
+    await page.getByRole("listitem").filter({ hasText: "Cloudflare" }).click();
+    await page.getByLabel("Cloudflare account ID").fill("not-an-account");
+    await page.getByLabel("API token with Workers AI permission").fill("token-12345678");
+    await page.getByRole("button", { name: "Connect Cloudflare Workers AI" }).click();
+    await expect(page.getByText("The Cloudflare account ID is 32 letters and digits")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Default profile" })).toBeVisible();
+    await expect(page.locator(".provider", { hasText: "Cloudflare" })).toHaveCount(0);
+  });
+
   test("chat streams a reply and is saved to history", async ({ page }) => {
     await page.goto("/#/assistant");
     await page.getByLabel("Message").fill("Hello NULL");

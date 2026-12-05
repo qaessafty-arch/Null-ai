@@ -1,4 +1,4 @@
-import { ProviderError, type ToolSpec } from "@null/ai";
+import { ProviderError, resolveProfile, type ToolSpec } from "@null/ai";
 import { DEFAULT_SYSTEM_PROMPT, buildContext, wrapUntrusted } from "@null/core";
 import type { ActionRequest, ChatMessage, ChatRequest, ChatStreamEvent, Preferences, StoredMessage, ToolCall } from "@null/shared";
 import { NullError, errorMessage, newId } from "@null/shared";
@@ -130,8 +130,8 @@ export async function runChat(ctx: NullContext, req: ChatRequest, send: (e: Chat
     const calls: ToolCall[] = [];
 
     const routeReq = {
-      mode: req.mode ?? prefs.routingMode,
-      ...(req.task ? { task: req.task } : {}),
+      ...resolveProfile(req.profile ?? prefs.routingProfile, req.mode ?? prefs.routingMode, req.task),
+      allowPaid: prefs.allowPaidModels,
       ...(req.providerId ?? prefs.defaultProviderId ? { providerId: (req.providerId ?? prefs.defaultProviderId)! } : {}),
       ...(req.model ?? prefs.defaultModel ? { model: (req.model ?? prefs.defaultModel)! } : {}),
       allowFallback: prefs.allowFallback,

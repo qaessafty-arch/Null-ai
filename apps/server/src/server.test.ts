@@ -203,6 +203,19 @@ describe("chat", () => {
     expect(parseTextToolCall('{"name": "system.info", "parameters": [1]}', isTool)).toBeNull();
   });
 
+  it("applies routing profiles and records first-token time per provider", async () => {
+    // The test Ollama runs on 127.0.0.1, so even the offline profile may use it.
+    const offline = sse((await api("POST", "/api/chat", { message: "hello", profile: "offline" })).body);
+    expect(offline[0]).toMatchObject({ type: "start", providerId: "ollama" });
+    const list = (await api("GET", "/api/providers")).json();
+    const ollama = list.find((p: any) => p.id === "ollama");
+    expect(ollama.speed[0]).toMatchObject({ providerId: "ollama", model: "test-model:1b" });
+    expect(ollama.speed[0].firstTokenMs).toBeGreaterThanOrEqual(0);
+    expect(ollama.limits).toBeNull(); // Ollama sends no rate-limit headers; nothing is invented
+    const bad = await api("POST", "/api/chat", { message: "hi", profile: "turbo" });
+    expect(bad.statusCode).toBe(422);
+  });
+
   it("reports a clear error when no model is available", async () => {
     const r = sse((await api("POST", "/api/chat", { message: "hi", mode: "cloud-only" })).body);
     expect(r.at(-1)).toMatchObject({ type: "error", code: "model_not_found" });

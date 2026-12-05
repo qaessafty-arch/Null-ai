@@ -8,7 +8,13 @@ import { openSse, parse } from "../http.ts";
 export function aiRoutes(app: FastifyInstance, ctx: NullContext) {
   app.get("/api/providers", async () => {
     const health = ctx.router.health();
-    return ctx.providerConfigs().map((c) => ({ ...c, health: health.find((h) => h.providerId === c.id) ?? null }));
+    const speed = ctx.router.speedStats();
+    return ctx.providerConfigs().map((c) => ({
+      ...c,
+      health: health.find((h) => h.providerId === c.id) ?? null,
+      limits: ctx.router.get(c.id)?.limits?.() ?? null,
+      speed: speed.filter((s) => s.providerId === c.id),
+    }));
   });
 
   app.post("/api/providers/refresh", async () => ctx.router.refreshHealth());

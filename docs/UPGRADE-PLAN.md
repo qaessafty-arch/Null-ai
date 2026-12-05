@@ -75,8 +75,8 @@ feasible on which hardware, and the order of work. Status per feature stays in
    * provider health
    * pending approvals
    * recent runs
-4. **Cloud provider presets**, live model discovery, latency measurements, routing profiles,
-   per-provider limits.
+4. ✅ **Cloud provider presets**, live model discovery, latency measurements, routing profiles,
+   per-provider limits. Verification by a second model is not done yet.
 5. **Voice stage 1:** continuous mode, interruption, device selection, the eight visual
    states.
 6. **3D core and Anime.js motion system.**

@@ -525,6 +525,24 @@ a { color: var(--arc-glow); }
   .model-list li > small { grid-column: 1; grid-row: 2; }
   .model-list li > :last-child { grid-column: 2; grid-row: 1 / 3; }
 }
+.provider-facts { display: flex; flex-wrap: wrap; gap: 0.3rem 1.5rem; margin: 0; font-size: var(--t-sm); }
+.provider-facts div { display: flex; gap: 0.45rem; min-width: 0; }
+.provider-facts dt { color: var(--dim); font-family: var(--font-ui); }
+.provider-facts dd { margin: 0; color: var(--haze); font-variant-numeric: tabular-nums; }
+.model-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
+.model-tools .n-input { flex: 1 1 220px; max-width: 340px; }
+.model-list .price { font-style: normal; font-family: var(--font-ui); font-size: var(--t-xs); color: var(--haze); margin-left: 0.6rem; white-space: nowrap; }
+.model-list .price[data-free] { color: var(--green); }
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+.preset { display: grid; gap: 0.15rem; text-align: left; padding: 0.7rem 0.85rem; border-radius: var(--r-control); border: 1px solid var(--trench-2); background: var(--abyss-2); cursor: pointer; transition: border-color 0.15s var(--ease), background 0.15s; }
+.preset b { font-family: var(--font-ui); font-weight: 600; }
+.preset small { color: var(--haze); font-size: var(--t-xs); }
+.preset:hover:not(:disabled) { border-color: var(--arc); }
+.preset[aria-pressed="true"] { border-color: var(--arc); background: var(--arc-soft); }
+.preset:disabled { opacity: 0.5; cursor: not-allowed; }
+.preset-form { display: grid; gap: 0.8rem; max-width: 560px; padding-top: 0.25rem; }
+.preset-form p { margin: 0; }
+.preset-form a { color: var(--arc-glow); }
 .provider-config { display: grid; gap: 0.6rem; padding-top: 0.5rem; border-top: 1px solid var(--trench); }
 .radio-list { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
 .radio-list label { display: flex; gap: 0.7rem; align-items: flex-start; cursor: pointer; padding: 0.5rem 0.6rem; border-radius: var(--r-control); border: 1px solid transparent; }
@@ -650,3 +668,4 @@ a { color: var(--arc-glow); }
 /* Touch targets: native radios and sliders are tiny by default */
 input[type="radio"], input[type="checkbox"]:not(.n-switch input) { flex: none; width: 18px; height: 18px; accent-color: var(--arc); margin: 0; }
 input[type="range"] { width: 100%; height: 24px; accent-color: var(--arc); margin: 0; }
+.table-wrap { overflow-x: auto; }

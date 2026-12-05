@@ -1,4 +1,4 @@
-import type { ChatMessage, ModelInfo, ProviderConfig, ProviderHealth, ToolCall, Usage } from "@null/shared";
+import type { ChatMessage, ModelInfo, ProviderConfig, ProviderHealth, RateLimits, ToolCall, Usage } from "@null/shared";
 
 export interface ToolSpec {
   name: string;
@@ -25,6 +25,8 @@ export interface AIProvider {
   listModels(signal?: AbortSignal): Promise<ModelInfo[]>;
   health(): Promise<ProviderHealth>;
   chat(opts: ChatOptions): AsyncIterable<StreamChunk>;
+  /** Rate limits from the provider's last response headers, if it sends any. */
+  limits?(): RateLimits | null;
 }
 
 export type ProviderErrorKind = "connection" | "unauthorized" | "http" | "timeout" | "aborted" | "protocol" | "model_not_found";

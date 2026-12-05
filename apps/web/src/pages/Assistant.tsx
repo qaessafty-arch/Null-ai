@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { ActionRequest, AssistantState, Attachment, ChatStreamEvent, Conversation, ProviderConfig, ProviderHealth, StoredMessage, TaskKind } from "@null/shared";
+import type { ActionRequest, AssistantState, Attachment, ChatStreamEvent, Conversation, ProviderConfig, ProviderHealth, RoutingProfile, StoredMessage } from "@null/shared";
 import { Button, NullCore, NullMark, Skeleton, Switch } from "@null/ui";
 import { ActionCard } from "../components/ActionCard.tsx";
 import { RichText } from "../components/RichText.tsx";
 import { Icon } from "../components/icons.tsx";
 import { ago, downloadBlob } from "../lib/format.ts";
+import { PROFILES } from "../lib/profiles.ts";
 import { navigate } from "../lib/router.ts";
 import { useApi, useApp, useLoad } from "../lib/store.tsx";
 import { speak, stopSpeaking, usePushToTalk } from "../lib/voice.ts";
@@ -46,7 +47,7 @@ export default function Assistant({ param }: { param: string | undefined }) {
   const [streaming, setStreaming] = useState(false);
   const [toolsEnabled, setToolsEnabled] = useState(prefs?.toolsEnabled ?? true);
   const [model, setModel] = useState<string>(""); // "" = automatic routing
-  const [task, setTask] = useState<TaskKind>("chat");
+  const [profile, setProfile] = useState<RoutingProfile | "">(""); // "" = the default from Models
   const [search, setSearch] = useState("");
   const [loadingConv, setLoadingConv] = useState(false);
   const [listTick, setListTick] = useState(0);
@@ -153,7 +154,7 @@ export default function Assistant({ param }: { param: string | undefined }) {
             ...(convId ? { conversationId: convId } : {}),
             message: text,
             toolsEnabled,
-            task,
+            ...(profile ? { profile } : {}),
             ...(providerId && modelId ? { providerId, model: modelId } : {}),
             ...(sentAttachments.length ? { attachments: sentAttachments } : {}),
             ...(opts.actionResults ? { actionResults: opts.actionResults } : {}),
@@ -208,7 +209,7 @@ export default function Assistant({ param }: { param: string | undefined }) {
         }
       }
     },
-    [api, attachments, convId, model, prefs, setAssistant, streaming, task, toolsEnabled],
+    [api, attachments, convId, model, prefs, setAssistant, streaming, profile, toolsEnabled],
   );
 
   const voice = usePushToTalk(useCallback((t: string) => void send(t), [send]));
@@ -469,18 +470,18 @@ export default function Assistant({ param }: { param: string | undefined }) {
                 <Icon name="mic" />
               </button>
               <select className="bar-select" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model">
-                <option value="">Automatic ({prefs?.routingMode.replace("-", " ") ?? "prefer local"})</option>
+                <option value="">Model: chosen by profile</option>
                 {modelOptions.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label} ({o.provider})
                   </option>
                 ))}
               </select>
-              <select className="bar-select narrow" value={task} onChange={(e) => setTask(e.target.value as TaskKind)} aria-label="Task type">
-                <option value="chat">General</option>
-                <option value="code">Code</option>
-                <option value="fast">Quick</option>
-                <option value="long-context">Long context</option>
+              <select className="bar-select narrow" value={profile} onChange={(e) => setProfile(e.target.value as RoutingProfile | "")} aria-label="Profile" title={PROFILES.find(([v]) => v === (profile || prefs?.routingProfile))?.[2]}>
+                <option value="">{PROFILES.find(([v]) => v === (prefs?.routingProfile ?? "automatic"))?.[1] ?? "Automatic"}</option>
+                {PROFILES.filter(([v]) => v !== (prefs?.routingProfile ?? "automatic")).map(([v, label]) => (
+                  <option key={v} value={v}>{label}</option>
+                ))}
               </select>
               <Switch checked={toolsEnabled} onChange={setToolsEnabled} label="Allow actions" />
               <span className="bar-hint">Enter to send, Shift+Enter for a new line</span>

@@ -59,6 +59,10 @@ export const ModelInfo = z.object({
   parameterSize: z.string().optional(),
   quantization: z.string().optional(),
   family: z.string().optional(),
+  /** Only when the provider reports it. */
+  contextLength: z.number().optional(),
+  /** US dollars per million tokens, only when the provider reports prices (e.g. OpenRouter). */
+  pricing: z.object({ promptPerMTok: z.number(), completionPerMTok: z.number() }).optional(),
 });
 export type ModelInfo = z.infer<typeof ModelInfo>;
 
@@ -75,8 +79,29 @@ export type ProviderHealth = z.infer<typeof ProviderHealth>;
 export const RoutingMode = z.enum(["local-only", "cloud-only", "prefer-local", "prefer-cloud"]);
 export type RoutingMode = z.infer<typeof RoutingMode>;
 
-export const TaskKind = z.enum(["chat", "code", "fast", "long-context"]);
+export const TaskKind = z.enum(["chat", "code", "fast", "smart", "long-context"]);
 export type TaskKind = z.infer<typeof TaskKind>;
+
+/**
+ * What the user wants from a reply. Each profile maps onto a routing mode and task kind:
+ * fast orders providers by measured first-token time, private and offline keep everything
+ * on this device (offline: this computer only, no network at all).
+ */
+export const RoutingProfile = z.enum(["automatic", "fast", "smart", "coding", "private", "offline"]);
+export type RoutingProfile = z.infer<typeof RoutingProfile>;
+
+/** Rate limits as the provider last reported them in response headers. Never estimated. */
+export const RateLimits = z.object({
+  checkedAt: IsoDate,
+  requestsLimit: z.number().optional(),
+  requestsRemaining: z.number().optional(),
+  tokensLimit: z.number().optional(),
+  tokensRemaining: z.number().optional(),
+  resetRequests: z.string().optional(),
+  resetTokens: z.string().optional(),
+  retryAfterSeconds: z.number().optional(),
+});
+export type RateLimits = z.infer<typeof RateLimits>;
 
 export const Usage = z.object({
   promptTokens: z.number().int().nonnegative(),
@@ -120,6 +145,7 @@ export const ChatRequest = z.object({
   model: z.string().optional(),
   mode: RoutingMode.optional(),
   task: TaskKind.optional(),
+  profile: RoutingProfile.optional(),
   projectId: Id.optional(),
   attachments: z.array(Attachment).max(10).optional(),
   toolsEnabled: z.boolean().default(false),
@@ -133,6 +159,9 @@ export const Preferences = z.object({
   defaultProviderId: z.string().nullable().default(null),
   defaultModel: z.string().nullable().default(null),
   allowFallback: z.boolean().default(true),
+  /** Off: a model the provider reports as paid is used only when you pick it yourself. */
+  allowPaidModels: z.boolean().default(false),
+  routingProfile: RoutingProfile.default("automatic"),
   assistantName: z.string().min(1).max(40).default("NULL"),
   personality: z.enum(["precise", "friendly", "terse", "mentor"]).default("precise"),
   voiceName: z.string().max(200).nullable().default(null),

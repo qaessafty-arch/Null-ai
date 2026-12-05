@@ -114,6 +114,31 @@ design tokens and primitives (`@null/ui`), ∅ brand mark, animated core with 8 
 * Checked by screenshots at 1440, 1024 and 390 px; no sideways scrolling and no console
   errors.
 
+### Cloud providers and routing profiles (stage 4 of [`UPGRADE-PLAN.md`](UPGRADE-PLAN.md)) — ✅
+* One-step presets for Google Gemini, Groq, OpenRouter, Cloudflare Workers AI, OpenAI,
+  LM Studio and a networked Ollama, plus "Other" for any OpenAI-compatible API. Presets
+  hold only addresses and key links: no model names, prices or quotas.
+* Models come from each provider's live list, including Cloudflare's model search. Price
+  and context length are shown only when the provider reports them; OpenRouter's zero-price
+  models are marked Free. Long lists can be filtered.
+* Never silently paid: a model the provider reports as paid is used only when you pick it,
+  unless you switch on "Let NULL choose models the provider reports as paid". Embedding,
+  speech and image models are never picked for chat.
+* Six profiles, in the composer and as a default on the Models page:
+  * **Automatic:** your routing mode and the kind of request
+  * **Fast:** small models, from the provider with the lowest measured first-token time
+  * **Smart:** the largest model each provider offers
+  * **Coding:** a code model when a provider has one
+  * **Private:** models on this device or your network only
+  * **Offline:** models on this computer only
+* First-token time is measured from real replies (rolling average per model) and shown
+  per provider. Rate limits are read from the provider's `x-ratelimit-*` headers and
+  shown as they were last reported; providers that send none show nothing.
+* Servers that reject the streaming usage option are retried once without it.
+* ⬜ Not tested against the real cloud services from here (no keys in this environment).
+  The adapters are tested over HTTP against servers that speak each wire format.
+* ⬜ Verification of a reply by a second model.
+
 ### 4. Conversation & voice — 🟡
 * ✅ Streaming chat, history, full-text search (SQLite FTS5), Markdown/JSON export,
   delete, Stop/interrupt, per-task model routing.
