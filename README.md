@@ -24,6 +24,18 @@ Requirements: **Node.js 22+** and **pnpm 10**. For answers from a model you also
 or an OpenAI-compatible endpoint. Without one, NULL starts and works, and the Assistant
 says that no model is online.
 
+### Quick start (one window)
+
+```bash
+pnpm install
+pnpm start
+```
+
+On Windows you can instead double-click **`NULL.cmd`** in the project folder. It builds
+NULL the first time (and after each update), starts it and opens http://127.0.0.1:4317 in
+your browser. Keep the window open while you use NULL; close it to stop. The first time,
+paste the token from `~/.null/api-token` into the connect form.
+
 ### Option A: development (two terminals, hot reload)
 
 ```bash
