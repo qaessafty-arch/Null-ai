@@ -669,3 +669,14 @@ a { color: var(--arc-glow); }
 input[type="radio"], input[type="checkbox"]:not(.n-switch input) { flex: none; width: 18px; height: 18px; accent-color: var(--arc); margin: 0; }
 input[type="range"] { width: 100%; height: 24px; accent-color: var(--arc); margin: 0; }
 .table-wrap { overflow-x: auto; }
+
+.fit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.fit-list li { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 0.2rem 0.8rem; align-items: baseline; padding: 0.4rem 0; border-top: 1px solid var(--trench); }
+.fit-list li > small { grid-column: 2; }
+.fit-picks { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.fit-picks code { font-size: var(--t-xs); padding: 0.15rem 0.45rem; border: 1px solid var(--trench-2); border-radius: var(--r-control); overflow-wrap: anywhere; }
+.fit-picks em { font-style: normal; color: var(--amber); }
+@media (max-width: 640px) {
+  .fit-list li { grid-template-columns: 1fr; }
+  .fit-list li > small, .fit-picks { grid-column: 1; }
+}

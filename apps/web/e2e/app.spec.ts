@@ -78,6 +78,21 @@ test.describe("connected", () => {
     await expect(page.locator(".provider", { hasText: "Cloudflare" })).toHaveCount(0);
   });
 
+  test("the theme can be changed in Settings, persists across reloads, and brings its background", async ({ page }) => {
+    await page.goto("/#/settings");
+    await page.locator(".theme-card", { hasText: "Brutalist" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "brutal");
+    await expect(page.locator(".fx-canvas")).toHaveCount(1);
+    await page.locator(".accent-swatch", { hasText: "Mint" }).click();
+    await page.locator(".theme-card", { hasText: "Editorial" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "editorial");
+    await expect(page.locator(".fx-canvas")).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "editorial");
+    await page.locator(".theme-card", { hasText: "NULL" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "null");
+  });
+
   test("chat streams a reply and is saved to history", async ({ page }) => {
     await page.goto("/#/assistant");
     await page.getByLabel("Message").fill("Hello NULL");

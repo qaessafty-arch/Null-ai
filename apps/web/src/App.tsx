@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { Skeleton } from "@null/ui";
+import { BackdropFx } from "./components/BackdropFx.tsx";
 import { CommandPalette } from "./components/CommandPalette.tsx";
 import { RequireServer } from "./components/Connect.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { Shell, NAV } from "./components/Shell.tsx";
 import { Toasts } from "./components/Toasts.tsx";
+import { useAppearance } from "./lib/appearance.ts";
 import { useRoute, type Route } from "./lib/router.ts";
 
 type Page = ComponentType<{ param: string | undefined }>;
@@ -28,6 +30,7 @@ const SERVERLESS: Route[] = ["home", "memory", "settings"];
 export function App() {
   const { route, param } = useRoute();
   const [palette, setPalette] = useState(false);
+  const appearance = useAppearance();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,6 +60,7 @@ export function App() {
 
   return (
     <>
+      {appearance.theme === "brutal" && appearance.fx && <BackdropFx />}
       <Shell route={route} onOpenPalette={() => setPalette(true)}>
         {SERVERLESS.includes(route) ? page : <RequireServer feature={label}>{page}</RequireServer>}
       </Shell>

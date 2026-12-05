@@ -139,6 +139,27 @@ design tokens and primitives (`@null/ui`), ∅ brand mark, animated core with 8 
   The adapters are tested over HTTP against servers that speak each wire format.
 * ⬜ Verification of a reply by a second model.
 
+### Appearance and model fits — ✅
+* Five themes in Settings → Appearance, applied at once and kept in this browser only:
+  * **NULL:** the original dark workspace
+  * **Brutalist:** hard edges, heavy outlines, offset shadows, and an animated electronic
+    background (grid, scan line, glitch slices, signal trace) drawn on a canvas at 30 fps
+    and paused while the tab is hidden
+  * **Editorial:** light paper, serif headings, hairline rules and a narrow reading column
+  * **Minimal:** near-black and grey, thin borders, accent colour only where it matters
+  * **Frost:** translucent glass panels over soft gradients, rounded corners, system fonts
+* Four accent colours (Arc blue, Mint, Violet, Amber) apply to every theme.
+* The animated background is off by default in other themes; the switch in Settings
+  turns it off in Brutalist. If the system asks for reduced motion, it draws one still frame.
+* Themes are token sets plus a few component rules (`apps/web/src/styles/themes.css`).
+  Unknown stored values fall back to the default.
+* Models → "Good fits right now" lists models per profile, picked by name from what
+  providers report at that moment. It holds no fixed model list and shows "None listed
+  right now" when nothing matches.
+* Checked by screenshots: all five themes on Home at 1440 px; Settings and Models in
+  Brutalist; Brutalist and Frost at 390 px; no sideways scrolling; no console errors.
+* ⬜ Not checked on a real Windows display or with a screen reader.
+
 ### 4. Conversation & voice — 🟡
 * ✅ Streaming chat, history, full-text search (SQLite FTS5), Markdown/JSON export,
   delete, Stop/interrupt, per-task model routing.

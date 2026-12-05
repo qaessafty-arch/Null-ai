@@ -7,8 +7,12 @@ import "@fontsource-variable/jetbrains-mono";
 import "@null/ui/tokens.css";
 import "@null/ui/core.css";
 import "./styles/app.css";
+import "./styles/themes.css";
 import { App } from "./App.tsx";
+import { applyAppearance, getAppearance } from "./lib/appearance.ts";
 import { AppProvider } from "./lib/store.tsx";
+
+applyAppearance(getAppearance());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

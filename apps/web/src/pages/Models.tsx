@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PROVIDER_PRESETS, presetBaseUrl, type ModelInfo, type Preferences, type ProviderConfig, type ProviderHealth, type ProviderPreset, type RateLimits, type RoutingMode } from "@null/shared";
+import { PROVIDER_PRESETS, goodFits, isChatModel, isPaid, presetBaseUrl, type ModelInfo, type Preferences, type ProviderConfig, type ProviderHealth, type ProviderPreset, type RateLimits, type RoutingMode } from "@null/shared";
 import { Badge, Button, EmptyState, Field, Input, Panel, Skeleton, Switch } from "@null/ui";
 import { bytes } from "../lib/format.ts";
 import { useApi, useApp, useLoad } from "../lib/store.tsx";
@@ -103,6 +103,8 @@ export default function Models() {
         </Panel>
       </div>
 
+      <FitsPanel providers={providers.data ?? []} />
+
       <Panel title="Local models for this machine" hint={rec.data?.reason}>
         {rec.data ? (
           <>
@@ -127,6 +129,50 @@ export default function Models() {
         )}
       </Panel>
     </div>
+  );
+}
+
+const LOOPBACK = /^https?:\/\/(127\.\d+\.\d+\.\d+|localhost|\[::1\])(:|\/|$)/;
+
+/**
+ * Which listed models suit each profile. Matches come only from models a provider reports
+ * right now; a profile with none says so instead of suggesting a name.
+ */
+function FitsPanel({ providers }: { providers: ProviderRow[] }) {
+  const names = new Map(providers.map((p) => [p.id, p.name]));
+  const live = providers.filter((p) => p.enabled && p.health?.status === "online");
+  const all = live.flatMap((p) => (p.health?.models ?? []).filter(isChatModel).map((m) => ({ ...m, local: p.local, loopback: LOOPBACK.test(p.baseUrl) })));
+  const local = all.filter((m) => m.local);
+  const rows: Array<{ label: string; note: string; picks: ModelInfo[] }> = [
+    { label: "Fast", note: "Smallest listed models.", picks: goodFits("fast", all) },
+    { label: "Smart", note: "Largest listed models.", picks: goodFits("smart", all) },
+    { label: "Coding", note: "Models with a code name.", picks: goodFits("coding", all) },
+    { label: "Private", note: "Models on this device or your network.", picks: local.slice(0, 3) },
+    { label: "Offline", note: "Models on this computer only.", picks: local.filter((m) => m.loopback).slice(0, 3) },
+  ];
+  return (
+    <Panel title="Good fits right now" hint="Chosen by name from the models your providers list today. NULL keeps no fixed model list, so an entry appears only when a provider reports it.">
+      {live.length === 0 ? <p className="muted">No provider is online yet. Check the providers above.</p> : (
+        <ul className="fit-list">
+          {rows.map((r) => (
+            <li key={r.label}>
+              <b>{r.label}</b>
+              <small className="muted">{r.note}</small>
+              {r.picks.length === 0 ? <span className="muted small">None listed right now.</span> : (
+                <span className="fit-picks">
+                  {r.picks.map((m) => (
+                    <code key={`${m.providerId}/${m.id}`} title={names.get(m.providerId) ?? m.providerId}>
+                      {m.id}
+                      {isPaid(m) && <em> · paid</em>}
+                    </code>
+                  ))}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 

@@ -1,0 +1,209 @@
+/* Themes are token sets plus a few component rules. They load after the base styles, so
+   the default theme (no data-theme) keeps exactly the values in packages/ui/src/tokens.css. */
+
+/* ── Brutalist: hard edges, heavy outlines, offset shadows ── */
+[data-theme="brutal"] {
+  --void: #050505;
+  --abyss: #0b0b0b;
+  --abyss-2: #161616;
+  --trench: #f2f2f2;
+  --trench-2: #f2f2f2;
+  --frost: #f5f5f5;
+  --haze: #c9c9c9;
+  --dim: #9a9a9a;
+  --red: #ff3b3b;
+  --green: #3bff9a;
+  --amber: #ffd23b;
+  --ion: #3bf0ff;
+  --arc-soft: color-mix(in srgb, var(--arc) 22%, transparent);
+  --arc-glow: color-mix(in srgb, var(--arc) 60%, #ffffff);
+  --r-control: 0px;
+  --r-panel: 0px;
+  --r-shell: 0px;
+  --font-ui: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+[data-theme="brutal"] body,
+[data-theme="brutal"] .shell,
+[data-theme="brutal"] .main,
+[data-theme="brutal"] .strip,
+[data-theme="brutal"] .rail {
+  background-color: transparent;
+}
+[data-theme="brutal"] .strip,
+[data-theme="brutal"] .rail { border-color: var(--frost); }
+[data-theme="brutal"] .n-panel {
+  border: 2px solid var(--frost);
+  box-shadow: 6px 6px 0 var(--arc);
+  background: var(--void);
+}
+[data-theme="brutal"] .n-panel > header h2 { letter-spacing: -0.01em; font-weight: 700; }
+[data-theme="brutal"] .n-btn {
+  border: 2px solid var(--frost);
+  box-shadow: 3px 3px 0 var(--frost);
+  background: var(--void);
+  font-weight: 700;
+  transition: transform 0.08s steps(2), box-shadow 0.08s steps(2);
+}
+[data-theme="brutal"] .n-btn:hover:not(:disabled) {
+  border-color: var(--frost);
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--arc);
+}
+[data-theme="brutal"] .n-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--frost); }
+[data-theme="brutal"] .n-btn[data-variant="primary"] { background: var(--arc); border-color: var(--frost); color: #050505; }
+[data-theme="brutal"] .n-input,
+[data-theme="brutal"] .bar-select,
+[data-theme="brutal"] select { border: 2px solid var(--frost); }
+[data-theme="brutal"] .n-badge { border-width: 2px; }
+[data-theme="brutal"] .composer,
+[data-theme="brutal"] .composer-card { box-shadow: 6px 6px 0 var(--arc); }
+
+/* ── Editorial: light paper, serif headings, hairlines, a narrow reading column ── */
+[data-theme="editorial"] {
+  --void: #f5f1e8;
+  --abyss: #fbf9f3;
+  --abyss-2: #efeadd;
+  --trench: #d6cdb8;
+  --trench-2: #c4b99f;
+  --frost: #1c1a16;
+  --haze: #4f4a40;
+  --dim: #7d7564;
+  --amber: #a86a12;
+  --red: #b3262e;
+  --green: #2d7a4f;
+  --ion: #1b6fa8;
+  --arc-soft: color-mix(in srgb, var(--arc) 12%, transparent);
+  --arc-glow: var(--arc);
+  --r-control: 2px;
+  --r-panel: 2px;
+  --r-shell: 2px;
+  --font-ui: "Fraunces Variable", Georgia, "Times New Roman", serif;
+}
+[data-theme="editorial"] .n-panel { box-shadow: none; border: 1px solid var(--trench); }
+[data-theme="editorial"] .n-panel > header h2 { font-family: var(--font-ui); font-size: 1.3rem; font-weight: 500; letter-spacing: -0.01em; }
+[data-theme="editorial"] .page-head h1,
+[data-theme="editorial"] h1 { font-family: var(--font-ui); font-weight: 400; letter-spacing: -0.02em; font-stretch: 100%; }
+[data-theme="editorial"] .n-btn,
+[data-theme="editorial"] .n-badge,
+[data-theme="editorial"] .n-field > span { font-family: var(--font-read); }
+[data-theme="editorial"] .n-btn { font-weight: 500; }
+[data-theme="editorial"] .n-btn[data-variant="primary"] { color: #fbf9f3; }
+[data-theme="editorial"] .page { max-width: 960px; }
+[data-theme="editorial"] .assistant-page .timeline,
+[data-theme="editorial"] .msg { max-width: 68ch; }
+
+/* ── Minimal: grey scale, thin borders, almost no colour ── */
+[data-theme="minimal"] {
+  --void: #0b0b0c;
+  --abyss: #111113;
+  --abyss-2: #18181b;
+  --trench: #26262a;
+  --trench-2: #34343b;
+  --frost: #ececee;
+  --haze: #9b9ba3;
+  --dim: #6c6c74;
+  --arc-soft: color-mix(in srgb, var(--arc) 10%, transparent);
+  --arc-glow: color-mix(in srgb, var(--arc) 60%, #ffffff);
+  --r-control: 4px;
+  --r-panel: 6px;
+  --r-shell: 8px;
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+}
+[data-theme="minimal"] .n-panel { box-shadow: none; border-color: var(--trench); }
+[data-theme="minimal"] .n-panel > header h2 { font-weight: 500; font-stretch: 100%; }
+[data-theme="minimal"] .n-btn[data-variant="primary"] { background: var(--frost); border-color: var(--frost); color: #0b0b0c; }
+[data-theme="minimal"] .n-btn[data-variant="primary"]:hover:not(:disabled) { background: #ffffff; }
+[data-theme="minimal"] .page-head h1 { font-stretch: 100%; font-weight: 500; }
+
+/* ── Frost: translucent glass over soft light, rounded, system typography ── */
+[data-theme="frost"] {
+  --backdrop: radial-gradient(1100px 760px at 12% -12%, rgba(90, 130, 255, 0.28), transparent 60%),
+    radial-gradient(900px 700px at 100% 8%, rgba(170, 110, 255, 0.2), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgba(60, 200, 190, 0.16), transparent 60%),
+    #0a0d1a;
+  --void: #0a0d1a;
+  --abyss: rgba(255, 255, 255, 0.06);
+  --abyss-2: rgba(255, 255, 255, 0.1);
+  --trench: rgba(255, 255, 255, 0.12);
+  --trench-2: rgba(255, 255, 255, 0.2);
+  --frost: #f2f4fa;
+  --haze: #a9b2c6;
+  --dim: #7f889d;
+  --arc-soft: color-mix(in srgb, var(--arc) 18%, transparent);
+  --arc-glow: color-mix(in srgb, var(--arc) 55%, #ffffff);
+  --r-control: 12px;
+  --r-panel: 20px;
+  --r-shell: 24px;
+  --font-ui: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-read: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+html[data-theme="frost"],
+[data-theme="frost"] body {
+  background: var(--backdrop) fixed;
+  background-color: #0a0d1a;
+}
+[data-theme="frost"] .n-panel {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+[data-theme="frost"] .n-panel > header h2 { font-weight: 600; }
+[data-theme="frost"] .n-btn { background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(12px); }
+[data-theme="frost"] .n-btn[data-variant="primary"] { background: var(--arc); border-color: var(--arc); }
+[data-theme="frost"] .n-input { background: rgba(0, 0, 0, 0.25); }
+[data-theme="frost"] .n-switch input { background: rgba(255, 255, 255, 0.2); }
+[data-theme="frost"] .n-switch input:checked { background: var(--arc); }
+
+/* ── Settings: theme cards and accent swatches ── */
+.theme-grid { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem; }
+.theme-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem;
+  border-radius: var(--r-control);
+  border: 1px solid var(--trench-2);
+  background: var(--abyss-2);
+  cursor: pointer;
+  position: relative;
+}
+.theme-card input { position: absolute; opacity: 0; pointer-events: none; }
+.theme-card:has(input:checked) { border-color: var(--arc); box-shadow: 0 0 0 1px var(--arc) inset; }
+.theme-card:has(input:focus-visible) { outline: 2px solid var(--arc-glow); outline-offset: 2px; }
+.theme-card b { font-family: var(--font-ui); font-weight: 600; font-size: var(--t-sm); }
+.theme-card small { color: var(--haze); font-size: var(--t-xs); line-height: 1.4; }
+.theme-swatch { display: flex; height: 44px; border-radius: calc(var(--r-control) - 2px); overflow: hidden; border: 1px solid rgba(127, 127, 127, 0.35); }
+.theme-swatch i { flex: 1; }
+.accent-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.accent-row > span { color: var(--haze); font-size: var(--t-sm); margin-right: 0.4rem; }
+.accent-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0 0.7rem 0 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--trench-2);
+  background: var(--abyss-2);
+  cursor: pointer;
+  font-size: var(--t-xs);
+  color: var(--haze);
+}
+.accent-swatch i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); }
+.accent-swatch[aria-pressed="true"] { border-color: var(--frost); color: var(--frost); }
+
+/* ── Brutalist background: a canvas behind everything ── */
+.fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Light themes need dark danger text; the default dark styles would vanish on paper. */
+[data-theme="editorial"] .n-btn[data-variant="danger"] { color: var(--red); background: transparent; }
+[data-theme="editorial"] .n-btn[data-variant="danger"]:hover:not(:disabled) { color: #fff; }
+[data-theme="editorial"] .n-btn[data-variant="approve"] { color: #1d1300; }

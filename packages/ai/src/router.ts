@@ -1,5 +1,5 @@
 import type { ModelInfo, ProviderConfig, ProviderHealth, RoutingMode, RoutingProfile, TaskKind, Usage } from "@null/shared";
-import { errorMessage, nowIso } from "@null/shared";
+import { errorMessage, isChatModel, isPaid, nowIso, paramsB } from "@null/shared";
 import { OllamaProvider } from "./ollama.ts";
 import { OpenAICompatibleProvider } from "./openai.ts";
 import { type AdapterOptions, type AIProvider, type ChatOptions, ProviderError, type StreamChunk } from "./types.ts";
@@ -57,22 +57,8 @@ export function isLoopback(baseUrl: string): boolean {
   }
 }
 
-/** True only when the provider reported a price above zero. Unknown prices are not "paid". */
-export function isPaid(m: ModelInfo): boolean {
-  return !!m.pricing && (m.pricing.promptPerMTok > 0 || m.pricing.completionPerMTok > 0);
-}
+export { isChatModel, isPaid, paramsB } from "@null/shared";
 
-/** Models that can't hold a conversation: embeddings, speech, images, moderation. */
-const NOT_CHAT = /embed|whisper|tts|dall-e|moderation|imagen|veo|image-gen|transcri|rerank|guard|aqa|\bbge-/i;
-
-/** Parameter count in billions, from the provider's metadata or the model name. */
-export function paramsB(m: ModelInfo): number | undefined {
-  const src = m.parameterSize ?? m.id;
-  const all = [...src.matchAll(/(\d+(?:\.\d+)?)\s*[bB](?![a-zA-Z])/g)].map((x) => Number(x[1]));
-  if (!all.length) return undefined;
-  // Mixture-of-experts names like "8x7b" or "17b-16e": the first number is the size class.
-  return all[0];
-}
 
 export interface Candidate {
   provider: AIProvider;
@@ -97,7 +83,7 @@ export interface UsageRecord {
 export function pickModel(all: ModelInfo[], task: TaskKind = "chat", preferred?: string, opts: { allowPaid?: boolean } = {}): string | undefined {
   // The user's own default is honoured even if it is paid: they chose it.
   if (preferred && all.some((m) => m.id === preferred)) return preferred;
-  const models = all.filter((m) => !NOT_CHAT.test(m.id) && (opts.allowPaid || !isPaid(m)));
+  const models = all.filter((m) => isChatModel(m) && (opts.allowPaid || !isPaid(m)));
   if (!models.length) return undefined;
   // Prefer models reported as free over ones with unknown prices.
   const free = models.filter((m) => m.pricing && !isPaid(m));

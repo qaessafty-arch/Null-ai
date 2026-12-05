@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { AppEntry, PermissionSettings, Preferences, ScriptEntry } from "@null/shared";
 import { Badge, Button, Field, Input, Panel, Skeleton, Switch } from "@null/ui";
 import { ConnectForm } from "../components/Connect.tsx";
+import { ACCENTS, THEMES, setAppearance, useAppearance } from "../lib/appearance.ts";
 import { isDesktop } from "../lib/connection.ts";
 import { useApp } from "../lib/store.tsx";
 import { speak, speechOutputSupported } from "../lib/voice.ts";
@@ -19,10 +20,44 @@ export default function Settings() {
           </div>
         ) : isDesktop() ? <p className="muted">Starting the local server…</p> : <ConnectForm />}
       </Panel>
+      <AppearancePanel />
       {status === "online" && <PreferencesPanel />}
       {status === "online" && <PermissionsPanel />}
       {status === "online" && <IntegrationsPanel />}
     </div>
+  );
+}
+
+function AppearancePanel() {
+  const a = useAppearance();
+  return (
+    <Panel title="Appearance" hint="Stored in this browser only. Your server, conversations and providers are not affected.">
+      <div className="stack">
+        <fieldset className="theme-grid">
+          <legend className="sr-only">Theme</legend>
+          {THEMES.map((t) => (
+            <label key={t.id} className="theme-card">
+              <input type="radio" name="theme" value={t.id} checked={a.theme === t.id} onChange={() => setAppearance({ theme: t.id })} />
+              <span className="theme-swatch" aria-hidden="true">
+                {t.swatch.map((c) => <i key={c} style={{ background: c }} />)}
+              </span>
+              <b>{t.label}</b>
+              <small>{t.desc}</small>
+            </label>
+          ))}
+        </fieldset>
+        <div className="accent-row" role="group" aria-label="Accent colour">
+          <span>Accent</span>
+          {ACCENTS.map((c) => (
+            <button key={c.id} type="button" className="accent-swatch" aria-pressed={a.accent === c.id} onClick={() => setAppearance({ accent: c.id })} style={{ ["--c" as string]: c.value }}>
+              <i aria-hidden="true" />
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <Switch checked={a.fx} onChange={(v) => setAppearance({ fx: v })} label="Animated background in the Brutalist theme (stays still if your system asks for reduced motion)" />
+      </div>
+    </Panel>
   );
 }
 
