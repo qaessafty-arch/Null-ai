@@ -180,6 +180,24 @@ describe("ModelRouter", () => {
     expect(cc[0]!.provider.config.id).toBe("cloud");
   });
 
+  it("re-checks a provider that was offline or had no models when last checked", async () => {
+    let models: string[] = [];
+    let up = false;
+    const url = await serve((req, _body, res) => {
+      if (!up) { res.statusCode = 503; return res.end(); }
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ models: models.map((name) => ({ name, size: 1, details: {} })) }));
+    });
+    const r = new ModelRouter();
+    r.setProviders([createProvider(cfg({ id: "late", kind: "ollama", baseUrl: url, local: true }), { retries: 0 })]);
+    await r.refreshHealth(); // server start: Ollama not running yet
+    expect(await r.candidates({ mode: "prefer-local" })).toEqual([]);
+    up = true; // Ollama started, but no model pulled yet
+    expect(await r.candidates({ mode: "prefer-local" })).toEqual([]);
+    models = ["llama3.2:3b"]; // user ran `ollama pull`
+    expect((await r.candidates({ mode: "prefer-local" })).map((c) => c.model)).toEqual(["llama3.2:3b"]);
+  });
+
   it("local-only never routes to the cloud", async () => {
     const r = new ModelRouter();
     r.setProviders([cloud(), deadLocal()]);

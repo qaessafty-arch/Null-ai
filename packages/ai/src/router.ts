@@ -4,6 +4,8 @@ import { OllamaProvider } from "./ollama.ts";
 import { OpenAICompatibleProvider } from "./openai.ts";
 import { type AdapterOptions, type AIProvider, type ChatOptions, ProviderError, type StreamChunk } from "./types.ts";
 
+const HEALTH_TTL_MS = 60_000;
+
 export function createProvider(config: ProviderConfig, opts: AdapterOptions = {}): AIProvider {
   switch (config.kind) {
     case "ollama":
@@ -120,13 +122,18 @@ export class ModelRouter {
     });
 
     for (const p of ordered) {
+      const preferred = p.config.id === req.providerId ? req.model ?? p.config.defaultModel : p.config.defaultModel;
       let h = this.healthCache.get(p.config.id);
-      if (!h || h.status === "unknown") {
+      // A cached "offline" or "no models" answer goes stale as soon as the user starts Ollama
+      // or pulls a model, so it is re-checked before giving up. Healthy answers are reused
+      // for a minute to keep chat fast.
+      const stale = !h || h.status !== "online" || !pickModel(h.models, req.task, preferred) || Date.now() - Date.parse(h.checkedAt) > HEALTH_TTL_MS;
+      if (stale) {
         h = await p.health();
         this.healthCache.set(p.config.id, h);
       }
-      if (h.status !== "online") continue;
-      const model = pickModel(h.models, req.task, p.config.id === req.providerId ? req.model ?? p.config.defaultModel : p.config.defaultModel);
+      if (!h || h.status !== "online") continue;
+      const model = pickModel(h.models, req.task, preferred);
       if (!model) continue;
       if (out.some((c) => c.provider === p && c.model === model)) continue;
       out.push({ provider: p, model });
