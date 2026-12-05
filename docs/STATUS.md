@@ -1,6 +1,6 @@
 # NULL — Implementation status
 
-Last updated 2026-12-04 (post-build audit). This file says what works, how it was verified, and what is
+Last updated 2026-12-05 (first run on Windows with Ollama). This file says what works, how it was verified, and what is
 missing. If something is not listed as working, assume it does not exist yet.
 
 Legend: ✅ working and tested · 🟡 partial (limits listed) · ⬜ not implemented
@@ -23,8 +23,21 @@ Legend: ✅ working and tested · 🟡 partial (limits listed) · ⬜ not implem
 
 E2E runs the real server, SQLite and permission engine against the production web build.
 Only the model is replaced, by a test server that speaks the Ollama wire protocol
-(`apps/web/e2e/fixtures/model-server.mjs`). **NULL has not been run against a real Ollama
-or cloud model.** The adapters are tested against the documented wire formats.
+(`apps/web/e2e/fixtures/model-server.mjs`). The adapters are tested against the documented
+wire formats.
+
+### First run on a real machine (Windows, Ollama, `llama3.2:3b`)
+
+Run by the owner on a Windows laptop (CPU only). Chat, routing and an auto-approved
+`system.info` call worked. Bugs found and fixed, each with a regression test:
+
+| Problem | Fix |
+| --- | --- |
+| Provider health was checked only at server start: pulling a model later still gave "No AI provider is online" | Offline or model-less results are re-checked before routing; healthy ones are reused for 60 s |
+| Llama 3.2 3B writes tool calls as JSON text and repeats them after getting the result; the raw JSON was shown as the answer | An exact JSON call to a registered tool is treated as a tool call (same permission checks). A repeated call gets one final round without tools. Tool results now tell the model what they are for. |
+| "Cannot reach the server" shown when the server was up but the browser blocked the request, or the pasted token had stray characters | Connect form tells these cases apart |
+
+Not yet run against a cloud (OpenAI-compatible) provider.
 
 ### Found and fixed in the audit
 

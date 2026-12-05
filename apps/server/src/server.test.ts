@@ -7,6 +7,7 @@ import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import type { ChatStreamEvent } from "@null/shared";
 import { buildApp } from "./app.ts";
+import { parseTextToolCall } from "./chat.ts";
 import { loadConfig } from "./config.ts";
 import type { NullContext } from "./context.ts";
 
@@ -17,6 +18,7 @@ import type { NullContext } from "./context.ts";
 let modelServer: http.Server;
 let modelUrl = "";
 let lastMessages: Array<{ role: string; content: string }> = [];
+let lastToolsOffered = false;
 let dir: string;
 let app: FastifyInstance;
 let ctx: NullContext;
@@ -34,6 +36,12 @@ beforeAll(async () => {
       const parsed = JSON.parse(body);
       lastMessages = parsed.messages;
       const hasToolOutput = parsed.messages.some((m: any) => m.content.includes('<tool_output tool="fs.read"'));
+      // Imitates Llama 3.2 3B: writes tool calls as JSON text and repeats them after the result.
+      if (parsed.messages.some((m: any) => m.role === "user" && m.content === "textcall")) {
+        lastToolsOffered = !!parsed.tools;
+        const reply = parsed.tools ? '{"name": "system.info", "parameters": {}}' : "Your machine looks fine.";
+        return res.end([{ message: { content: reply.slice(0, 9) } }, { message: { content: reply.slice(9) } }, { done: true }].map((l) => JSON.stringify(l)).join("\n") + "\n");
+      }
       const lines = hasToolOutput
         ? [{ message: { content: "The file says ORANGE." } }, { done: true, done_reason: "stop", prompt_eval_count: 30, eval_count: 5 }]
         : parsed.tools
@@ -169,6 +177,30 @@ describe("chat", () => {
     expect(events.filter((e) => e.type === "action").map((e: any) => e.action.status)).toEqual(["approved", "succeeded"]);
     expect(events.filter((e) => e.type === "delta").map((e: any) => e.text).join("")).toContain("ORANGE");
     await api("PUT", "/api/settings/permissions", { allowedRoots: [dir], autoApproveReads: false });
+  });
+
+  it("handles tool calls written as text and stops a model that repeats them", async () => {
+    await api("PUT", "/api/settings/permissions", { allowedRoots: [dir], autoApproveReads: true });
+    const events = sse((await api("POST", "/api/chat", { message: "textcall", toolsEnabled: true })).body);
+    const shown = events.filter((e) => e.type === "delta").map((e: any) => e.text).join("");
+    expect(shown).toBe("Your machine looks fine."); // the JSON never reached the screen
+    const ran = events.filter((e) => e.type === "action").map((e: any) => `${e.action.toolId}:${e.action.status}`);
+    expect(ran).toEqual(["system.info:approved", "system.info:succeeded"]); // ran once, not twice
+    expect(lastToolsOffered).toBe(false); // the final round had to answer without tools
+    expect(events.at(-1)).toEqual({ type: "done", finishReason: "stop" });
+    // Results reached the model with an explanation of what they are.
+    expect(lastMessages.some((m) => m.content.startsWith("[NULL: results of the actions you requested."))).toBe(true);
+    await api("PUT", "/api/settings/permissions", { allowedRoots: [dir], autoApproveReads: false });
+  });
+
+  it("parses only exact text tool calls to registered tools", () => {
+    const isTool = (id: string) => id === "system.info" || id === "fs.read";
+    expect(parseTextToolCall('{"name": "system.info", "parameters": {}}', isTool)).toMatchObject({ name: "system.info", arguments: {} });
+    expect(parseTextToolCall('```json\n{"name":"fs__read","arguments":"{\\"path\\":\\"/a\\"}"}\n```', isTool)).toMatchObject({ name: "fs.read", arguments: { path: "/a" } });
+    expect(parseTextToolCall('{"name": "shell.exec", "parameters": {"cmd": "rm -rf /"}}', isTool)).toBeNull(); // not a registered tool
+    expect(parseTextToolCall('Sure: {"name": "system.info", "parameters": {}}', isTool)).toBeNull(); // not the whole reply
+    expect(parseTextToolCall('{"answer": 42}', isTool)).toBeNull();
+    expect(parseTextToolCall('{"name": "system.info", "parameters": [1]}', isTool)).toBeNull();
   });
 
   it("reports a clear error when no model is available", async () => {

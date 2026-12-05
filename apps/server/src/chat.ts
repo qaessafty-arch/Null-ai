@@ -17,6 +17,43 @@ const PERSONALITY: Record<Preferences["personality"], string> = {
 
 const MAX_TOOL_ROUNDS = 4;
 
+/** Tool results are replayed as user-role data; small models need to be told what they are for. */
+const TOOL_RESULT_PREFACE =
+  "[NULL: results of the actions you requested. Use them to answer my last request in plain language. Do not request the same action again.]";
+
+/**
+ * Some local models (e.g. Llama 3.2 3B) write a tool call as JSON text instead of using the
+ * native tool-call field. If the whole reply is exactly such a call to a registered tool, treat
+ * it as a call: it then goes through the same proposal and permission checks as any other.
+ */
+export function parseTextToolCall(text: string, isTool: (id: string) => boolean): ToolCall | null {
+  const body = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, "$1");
+  if (!body.startsWith("{") || !body.endsWith("}")) return null;
+  let obj: unknown;
+  try {
+    obj = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+  const o = obj as Record<string, unknown>;
+  const name = typeof o.name === "string" ? fromFunctionName(o.name) : null;
+  if (!name || !isTool(name)) return null;
+  let args = o.parameters ?? o.arguments ?? {};
+  if (typeof args === "string") {
+    try {
+      args = JSON.parse(args);
+    } catch {
+      return null;
+    }
+  }
+  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
+  return { id: newId("call"), name, arguments: args };
+}
+
+/** While a reply could still turn out to be a text tool call, its text is held back from the UI. */
+const mightBeTextCall = (text: string) => /^\s*(\{|```)/.test(text);
+
 export function toolSpecs(ctx: NullContext): ToolSpec[] {
   return ctx.registry.describe().map((t) => ({
     name: toFunctionName(t.id),
@@ -25,9 +62,11 @@ export function toolSpecs(ctx: NullContext): ToolSpec[] {
   }));
 }
 
+const callKey = (c: ToolCall) => `${c.name} ${JSON.stringify(c.arguments ?? {})}`;
+
 function storedToChat(m: StoredMessage): ChatMessage {
   // Tool results are stored as text and replayed as user-role data: portable across providers.
-  if (m.role === "tool") return { role: "user", content: m.content };
+  if (m.role === "tool") return { role: "user", content: `${TOOL_RESULT_PREFACE}\n\n${m.content}` };
   return { role: m.role, content: m.content };
 }
 
@@ -70,7 +109,8 @@ export async function runChat(ctx: NullContext, req: ChatRequest, send: (e: Chat
 
   const memories = prefs.useMemory ? await ctx.store.memory.list({ projectId: conversation.projectId ?? null, limit: 40 }).catch(() => []) : [];
   const project = conversation.projectId ? ctx.store.getProject(conversation.projectId) : undefined;
-  const toolsOn = req.toolsEnabled && prefs.toolsEnabled && !ctx.actions.isHalted;
+  let toolsOn = req.toolsEnabled && prefs.toolsEnabled && !ctx.actions.isHalted;
+  const ranThisTurn = new Set<string>();
   const permissions = ctx.permissionSettings();
 
   let system = (req.systemPrompt?.trim() || DEFAULT_SYSTEM_PROMPT).replace("You are NULL", `You are ${prefs.assistantName}`);
@@ -103,8 +143,9 @@ export async function runChat(ctx: NullContext, req: ChatRequest, send: (e: Chat
           model = chunk.model;
           send({ type: "start", conversationId: conversation.id, messageId, providerId, model, ...(chunk.fallbackFrom.length ? { fallbackFrom: chunk.fallbackFrom } : {}) });
         } else if (chunk.type === "delta") {
+          const held = toolsOn && mightBeTextCall(text);
           text += chunk.text;
-          send({ type: "delta", text: chunk.text });
+          if (!toolsOn || !mightBeTextCall(text)) send({ type: "delta", text: held ? text : chunk.text });
         } else if (chunk.type === "tool_call") {
           calls.push({ ...chunk.call, name: fromFunctionName(chunk.call.name) });
         } else if (chunk.type === "usage") {
@@ -122,6 +163,23 @@ export async function runChat(ctx: NullContext, req: ChatRequest, send: (e: Chat
       if (round === 0 && !providerId) send({ type: "start", conversationId: conversation.id, messageId, providerId: "", model: "" });
       send({ type: "error", code, message: errorMessage(err) });
       return;
+    }
+
+    if (toolsOn && !calls.length && mightBeTextCall(text)) {
+      const call = parseTextToolCall(text, (id) => ctx.registry.has(id));
+      if (call) {
+        calls.push(call);
+        text = "";
+      } else if (text) send({ type: "delta", text }); // ordinary reply that happened to start with { or ```
+    }
+
+    // A model that asks again for an action it already ran in this turn is looping: give it
+    // one more round without tools so it has to answer with what it has.
+    const repeats = calls.filter((c) => ranThisTurn.has(callKey(c)));
+    if (repeats.length && repeats.length === calls.length) {
+      ctx.store.addMessage({ conversationId: conversation.id, role: "tool", content: `Already done: ${repeats.map((c) => c.name).join(", ")}. The results are above. Answer now without tools.`, providerId: null, model: null, promptTokens: null, completionTokens: null });
+      toolsOn = false;
+      continue;
     }
 
     const toolNote = calls.length ? `\n\n[Proposed actions: ${calls.map((c) => c.name).join(", ")}]` : "";
@@ -153,6 +211,7 @@ export async function runChat(ctx: NullContext, req: ChatRequest, send: (e: Chat
     }
 
     const results: string[] = [];
+    for (const c of calls) ranThisTurn.add(callKey(c));
     for (const a of proposed) {
       const done = a.status === "approved" ? await ctx.actions.execute(a.id) : a;
       send({ type: "action", action: done });

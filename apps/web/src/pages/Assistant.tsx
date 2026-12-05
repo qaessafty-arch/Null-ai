@@ -417,7 +417,11 @@ function renderSnippet(s: string): ReactNode {
   return s.split(/(\[[^\]]*\])/g).map((part, i) => (part.startsWith("[") && part.endsWith("]") ? <mark key={i}>{part.slice(1, -1)}</mark> : part));
 }
 
+/** "[Proposed actions: …]" is NULL's own bookkeeping (the action cards show the actions). */
+const visibleContent = (content: string) => content.replace(/\s*\[Proposed actions: [^\]]*\]\s*$/, "");
+
 function MessageView({ m }: { m: UiMessage }) {
+  if (m.role === "tool" && m.content.startsWith("Already done:")) return null;
   if (m.role === "tool") return <div className="msg msg-tool">{m.content.startsWith("<tool_output") || m.content.includes("tool_output") ? "Action results were shared with the assistant." : m.content}</div>;
   return (
     <article className={`msg msg-${m.role}`} aria-label={m.role === "user" ? "You" : "NULL"}>
@@ -428,7 +432,7 @@ function MessageView({ m }: { m: UiMessage }) {
         </div>
       )}
       {m.role === "user" && m.note && <small className="muted">{m.note}</small>}
-      <div className="msg-body">{m.content ? <RichText text={m.content} /> : m.streaming ? <span className="typing" aria-label="Generating">▍</span> : null}</div>
+      <div className="msg-body">{visibleContent(m.content) ? <RichText text={visibleContent(m.content)} /> : m.streaming ? <span className="typing" aria-label="Generating">▍</span> : null}</div>
       {m.error && (
         <p className="msg-error" role="alert">
           {m.error}
