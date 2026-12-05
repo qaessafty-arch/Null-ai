@@ -34,7 +34,8 @@ test.describe("without a server", () => {
     await page.getByLabel("Server address").fill(E2E.server);
     await page.getByLabel("API token").fill(E2E.token);
     await page.getByRole("button", { name: "Connect" }).click();
-    await expect(page.getByRole("alert").first()).toContainText("the browser blocked the request");
+    // The page probes the server (up to 3 s) before explaining, so allow more than the default wait.
+    await expect(page.getByRole("alert").first()).toContainText("the browser blocked the request", { timeout: 15_000 });
   });
 
   test("the connect form connects with the right token", async ({ page }) => {
