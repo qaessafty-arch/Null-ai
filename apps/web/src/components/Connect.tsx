@@ -70,7 +70,7 @@ export function RequireServer({ children, feature }: { children: ReactNode; feat
     return (
       <div className="page">
         <EmptyState title="The NULL server is not reachable" action={<Button variant="primary" onClick={() => api && connect(api.conn).catch(() => {})}>Try again</Button>}>
-          {feature} runs on the NULL server{isDesktop() ? ", which the desktop app starts for you. Restart the app if this persists." : <>. Start it with <code>pnpm dev:server</code>, then try again.</>}
+          {feature} runs on the NULL server{isDesktop() ? ", which the desktop app starts for you. Restart the app if this persists." : <>. Start it again (double-click <code>NULL.cmd</code> or run <code>pnpm start</code>), then try again.</>}
         </EmptyState>
       </div>
     );

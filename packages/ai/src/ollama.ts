@@ -83,6 +83,9 @@ export class OllamaProvider implements AIProvider {
             model: opts.model,
             messages: opts.messages.map(toOllamaMessage),
             stream: true,
+            // Keep the model in memory between messages. Ollama's default unloads it after 5
+            // idle minutes, and reloading a multi-GB model on a laptop CPU takes many seconds.
+            keep_alive: "30m",
             ...(opts.tools?.length ? { tools: opts.tools.map((t) => ({ type: "function", function: t })) } : {}),
             ...(opts.temperature !== undefined ? { options: { temperature: opts.temperature } } : {}),
           }),
