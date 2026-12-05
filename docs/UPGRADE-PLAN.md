@@ -70,7 +70,7 @@ feasible on which hardware, and the order of work. Status per feature stays in
      successful reply needs a server endpoint and is not done yet)
    * a composer that holds model, task and actions controls
    * separate phone and tablet layouts
-3. **Home as a command center:**
+3. ✅ **Home as a command center:**
    * live system charts
    * provider health
    * pending approvals
@@ -88,10 +88,10 @@ feasible on which hardware, and the order of work. Status per feature stays in
 After every stage: tests, a screenshot check at phone, tablet and desktop widths, a
 STATUS.md update, then commit.
 
-## 4. Decisions needed from you
+## 4. Decisions (answered: "do all")
 
-* **Cloud providers:** which ones you have or will create keys for (Gemini, Groq,
-  OpenRouter, Cloudflare). Keys are entered in NULL's Models page, never in chat or code.
-* **Online stage 2:** whether you want accounts and sync at all, and on which service
-  (Cloudflare is suggested). Stage 1 needs no account beyond the hosting.
-* **Wake word:** whether you want it (local only, opt-in).
+* **Cloud providers:** all four presets (Gemini, Groq, OpenRouter, Cloudflare). Keys are
+  entered in NULL's Models page, never in chat or code.
+* **Online stage 2:** yes, on Cloudflare (Worker and D1). Deploying it needs your
+  Cloudflare account.
+* **Wake word:** yes, local only and opt-in.

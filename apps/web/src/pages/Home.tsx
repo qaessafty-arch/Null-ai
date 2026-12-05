@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuditEntry, ProviderConfig, ProviderHealth, SystemStats } from "@null/shared";
 import { Badge, Button, EmptyState, Meter, NullCore, Panel, Skeleton } from "@null/ui";
 import { ActionCard } from "../components/ActionCard.tsx";
+import { LiveChart, type Sample } from "../components/LiveChart.tsx";
 import { Icon } from "../components/icons.tsx";
 import { ago, bytes, greeting } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
@@ -9,6 +10,9 @@ import { useApp } from "../lib/store.tsx";
 import { usePushToTalk } from "../lib/voice.ts";
 
 type ProviderRow = ProviderConfig & { health: ProviderHealth | null };
+
+const SAMPLE_MS = 2500;
+const WINDOW_MS = 2 * 60_000;
 
 const QUICK = [
   { label: "Summarize my git changes", prompt: "Look at the git status of my active project and summarize what changed." },
@@ -20,6 +24,8 @@ export default function Home() {
   const { api, status, prefs, assistant, actions, runs, liveEvents } = useApp();
   const [command, setCommand] = useState("");
   const [stats, setStats] = useState<SystemStats | null>(null);
+  // Rolling window of real samples, kept in this tab only.
+  const history = useRef<{ cpu: Sample[]; mem: Sample[] }>({ cpu: [], mem: [] });
   const [providers, setProviders] = useState<ProviderRow[] | null>(null);
   const [audit, setAudit] = useState<AuditEntry[] | null>(null);
 
@@ -33,10 +39,22 @@ export default function Home() {
   useEffect(() => {
     if (!api || status !== "online") return;
     let alive = true;
-    const load = () => api.get<SystemStats>("/api/system/stats").then((s) => alive && setStats(s)).catch(() => {});
+    const load = () =>
+      api
+        .get<SystemStats>("/api/system/stats")
+        .then((s) => {
+          if (!alive) return;
+          const t = Date.parse(s.sampledAt);
+          const h = history.current;
+          const cut = t - WINDOW_MS - 5000;
+          if (s.cpu.usagePercent !== null) h.cpu = [...h.cpu.filter((x) => x.t > cut), { t, v: s.cpu.usagePercent }];
+          h.mem = [...h.mem.filter((x) => x.t > cut), { t, v: (s.memory.usedBytes / s.memory.totalBytes) * 100 }];
+          setStats(s);
+        })
+        .catch(() => {});
     void load();
     api.get<ProviderRow[]>("/api/providers").then((p) => alive && setProviders(p)).catch(() => setProviders([]));
-    const t = setInterval(() => document.visibilityState === "visible" && load(), 5000);
+    const t = setInterval(() => document.visibilityState === "visible" && load(), SAMPLE_MS);
     return () => {
       alive = false;
       clearInterval(t);
@@ -126,10 +144,6 @@ export default function Home() {
           )}
         </Panel>
 
-        <Panel title="This machine" hint={stats ? `${stats.hostname}, ${stats.platform} ${stats.arch}` : undefined} actions={<Button size="sm" variant="ghost" onClick={() => navigate("system")}>Details</Button>}>
-          {!connected ? <p className="muted">Unavailable without a server.</p> : !stats ? <StatSkeleton /> : <Resources s={stats} />}
-        </Panel>
-
         <Panel title="AI providers" actions={<Button size="sm" variant="ghost" onClick={() => navigate("models")}>Manage</Button>}>
           {!connected ? (
             <p className="muted">Unavailable without a server.</p>
@@ -143,7 +157,11 @@ export default function Home() {
                 <li key={p.id} className="row-between">
                   <span>
                     {p.name}
-                    <small className="muted"> {p.local ? "on this device" : "cloud"}</small>
+                    <small className="muted">
+                      {" "}
+                      {p.local ? "on this device" : "cloud"}
+                      {p.health?.status === "online" && p.health.latencyMs !== null ? `, answered in ${p.health.latencyMs} ms` : ""}
+                    </small>
                   </span>
                   <ProviderBadge p={p} />
                 </li>
@@ -152,7 +170,23 @@ export default function Home() {
           )}
         </Panel>
 
-        <Panel title="Recent activity" actions={<Button size="sm" variant="ghost" onClick={() => navigate("activity")}>Open log</Button>} className="span-2">
+        <Panel title="This machine" className="span-2" hint={stats ? `${stats.hostname}, ${stats.platform} ${stats.arch}` : undefined} actions={<Button size="sm" variant="ghost" onClick={() => navigate("system")}>Details</Button>}>
+          {!connected ? (
+            <p className="muted">Unavailable without a server.</p>
+          ) : !stats ? (
+            <StatSkeleton />
+          ) : (
+            <div className="stack">
+              <div className="live-pair">
+                <LiveChart title="CPU" samples={history.current.cpu} windowMs={WINDOW_MS} />
+                <LiveChart title="Memory" samples={history.current.mem} windowMs={WINDOW_MS} />
+              </div>
+              <Resources s={stats} />
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="Recent activity" actions={<Button size="sm" variant="ghost" onClick={() => navigate("activity")}>Open log</Button>}>
           {!connected ? (
             <p className="muted">Unavailable without a server.</p>
           ) : !audit ? (

@@ -57,3 +57,19 @@ describe("RichText Markdown subset", () => {
     expect(container.querySelector("figcaption button")?.textContent).toBe("Copy");
   });
 });
+
+describe("LiveChart", () => {
+  it("waits for two real samples before drawing a line", async () => {
+    const { LiveChart } = await import("./LiveChart.tsx");
+    const fmt = (v: number) => `${Math.round(v)}%`;
+    const one = render(<LiveChart title="CPU" samples={[{ t: Date.now(), v: 12 }]} windowMs={120_000} format={fmt} />);
+    expect(one.container.textContent).toContain("Collecting samples");
+    expect(one.container.querySelector(".line")).toBeNull();
+    cleanup();
+    const now = Date.now();
+    const two = render(<LiveChart title="CPU" samples={[{ t: now - 2500, v: 10 }, { t: now, v: 30 }]} windowMs={120_000} format={fmt} />);
+    expect(two.container.textContent).not.toContain("Collecting samples");
+    expect(two.container.querySelector(".line")).not.toBeNull();
+    expect(two.getByRole("img").getAttribute("aria-label")).toContain("now 30%");
+  });
+});

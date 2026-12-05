@@ -274,7 +274,7 @@ a { color: var(--arc-glow); }
 }
 .quick-chip:hover:not(:disabled) { color: var(--frost); border-color: var(--arc); }
 .quick-chip:disabled { opacity: 0.4; cursor: not-allowed; }
-.home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; grid-auto-flow: row dense; }
 .span-2 { grid-column: span 2; }
 .resources { display: grid; gap: 0.85rem; margin: 0; }
 .resources > div { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.75rem; align-items: baseline; }
@@ -310,6 +310,27 @@ a { color: var(--arc-glow); }
 .action-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .action-card > .n-btn { justify-self: start; }
 .phrase { font-family: var(--font-code); color: var(--frost); }
+
+/* ── Live charts (Home) ── */
+.live-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.live-chart { margin: 0; display: grid; gap: 0.35rem; }
+.live-chart figcaption { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-ui); font-size: var(--t-sm); color: var(--haze); }
+.live-chart figcaption b { color: var(--frost); font-size: var(--t-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.live-plot { position: relative; height: 96px; border-bottom: 1px solid var(--trench-2); cursor: crosshair; touch-action: pan-y; }
+.live-plot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.live-plot .grid { stroke: var(--trench); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 2 4; }
+.live-plot .area { fill: color-mix(in srgb, var(--arc) 16%, transparent); }
+.live-plot .line { fill: none; stroke: var(--arc-glow); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.live-tip[data-flip] { top: auto; bottom: 0.3rem; }
+.live-plot .cross { stroke: var(--haze); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.live-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--arc-glow); box-shadow: 0 0 0 2px var(--abyss); pointer-events: none; }
+.live-tip { position: absolute; top: 0.3rem; transform: translateX(-50%); white-space: nowrap; padding: 0.2rem 0.5rem; border-radius: 6px; background: var(--abyss-2); border: 1px solid var(--trench-2); font-size: var(--t-xs); color: var(--frost); pointer-events: none; font-variant-numeric: tabular-nums; }
+.live-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--t-xs); color: var(--dim); }
+.live-axis { position: absolute; left: 0; font-size: 0.66rem; color: var(--dim); transform: translateY(-50%); pointer-events: none; }
+.live-axis-top { top: 0; transform: none; }
+.live-axis-mid { top: 50%; }
+.live-time { display: flex; justify-content: space-between; font-size: 0.66rem; color: var(--dim); }
+@media (max-width: 720px) { .live-pair { grid-template-columns: minmax(0, 1fr); } }
 
 /* ── Assistant ──
    history | chat. The chat is a presence bar (who is answering, how fast), a centred

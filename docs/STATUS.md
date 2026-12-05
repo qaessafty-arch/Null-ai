@@ -104,6 +104,16 @@ design tokens and primitives (`@null/ui`), ∅ brand mark, animated core with 8 
 * Checked by screenshots at 1440, 1024 and 390 px; no sideways scrolling and no console
   errors.
 
+### Home command center (stage 3 of [`UPGRADE-PLAN.md`](UPGRADE-PLAN.md)) — ✅
+* Live CPU and memory charts covering the last 2 minutes, sampled every 2.5 s from the
+  server's real system stats while the page is visible. Nothing is drawn until two real
+  samples exist, and the history starts empty when the page opens (it is not stored).
+* Hover or touch shows the exact value and its age; the current value is shown as text.
+* AI providers show their measured response time from the last health check.
+* "Needs you" (pending approvals and running tasks) and recent activity, as before.
+* Checked by screenshots at 1440, 1024 and 390 px; no sideways scrolling and no console
+  errors.
+
 ### 4. Conversation & voice — 🟡
 * ✅ Streaming chat, history, full-text search (SQLite FTS5), Markdown/JSON export,
   delete, Stop/interrupt, per-task model routing.
