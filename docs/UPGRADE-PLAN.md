@@ -79,7 +79,8 @@ feasible on which hardware, and the order of work. Status per feature stays in
    per-provider limits. Verification by a second model is not done yet.
 5. **Voice stage 1:** continuous mode, interruption, device selection, the eight visual
    states.
-6. **3D core and Anime.js motion system.**
+6. 🟡 **3D core and Anime.js motion system.** Motion pass done in CSS and View
+   Transitions (see STATUS); the WebGL core and Anime.js are not done.
 7. **Online stage 1:** deploy the web app.
 8. **Desktop:** Windows installer build and test, bundled Node.
 9. **Voice stage 2**, local engines (desktop).

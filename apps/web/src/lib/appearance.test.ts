@@ -27,6 +27,10 @@ describe("appearance", () => {
     expect(document.documentElement.dataset.fx).toBe("on");
     expect(document.documentElement.style.getPropertyValue("--arc")).toBe("#f0b54a");
     applyAppearance({ theme: "editorial", accent: "arc", fx: true });
-    expect(document.documentElement.dataset.fx).toBe("off"); // the grid belongs to the Brutalist theme only
+    expect(document.documentElement.dataset.fx).toBe("off"); // Editorial has no animated background
+    applyAppearance({ theme: "frost", accent: "arc", fx: true });
+    expect(document.documentElement.dataset.fx).toBe("on");
+    applyAppearance({ theme: "frost", accent: "arc", fx: false });
+    expect(document.documentElement.dataset.fx).toBe("off");
   });
 });

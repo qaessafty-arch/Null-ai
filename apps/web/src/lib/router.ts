@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { viewTransition } from "./transitions.ts";
 
 export const ROUTES = ["home", "assistant", "projects", "files", "automations", "terminal", "models", "memory", "activity", "system", "settings"] as const;
 export type Route = (typeof ROUTES)[number];
@@ -16,7 +17,8 @@ export function navigate(route: Route, param?: string) {
 export function useRoute() {
   const [state, setState] = useState(read);
   useEffect(() => {
-    const on = () => setState(read());
+    // Section changes slide the page and glide the nav indicator (see styles/motion.css).
+    const on = () => viewTransition(() => setState(read()), { kind: "route" });
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);

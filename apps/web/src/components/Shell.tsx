@@ -59,6 +59,7 @@ export function Shell({ route, children, onOpenPalette }: { route: Route; childr
           {NAV.map((n) => (
             <li key={n.route}>
               <a href={`#/${n.route}`} aria-current={route === n.route ? "page" : undefined} title={n.label}>
+                {route === n.route && <i className="nav-ind" aria-hidden="true" />}
                 <Icon name={n.route} />
                 <span>{n.label}</span>
                 {n.route === "activity" && pending > 0 && <em className="count" aria-label={`${pending} waiting`}>{pending}</em>}
@@ -110,6 +111,7 @@ export function Shell({ route, children, onOpenPalette }: { route: Route; childr
           const n = NAV.find((x) => x.route === r)!;
           return (
             <a key={r} href={`#/${r}`} aria-current={route === r ? "page" : undefined}>
+              {route === r && <i className="nav-ind-m" aria-hidden="true" />}
               <Icon name={r} />
               <span>{n.label}</span>
             </a>

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AppEntry, PermissionSettings, Preferences, ScriptEntry } from "@null/shared";
 import { Badge, Button, Field, Input, Panel, Skeleton, Switch } from "@null/ui";
 import { ConnectForm } from "../components/Connect.tsx";
 import { ACCENTS, THEMES, setAppearance, useAppearance } from "../lib/appearance.ts";
 import { isDesktop } from "../lib/connection.ts";
+import { viewTransition } from "../lib/transitions.ts";
 import { useApp } from "../lib/store.tsx";
 import { speak, speechOutputSupported } from "../lib/voice.ts";
 
@@ -30,14 +31,22 @@ export default function Settings() {
 
 function AppearancePanel() {
   const a = useAppearance();
+  // Where the reveal starts: the pointer if the card was clicked, else the card's centre.
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
+  const pickTheme = (id: (typeof THEMES)[number]["id"], card: HTMLElement) => {
+    const r = card.getBoundingClientRect();
+    const origin = lastPointer.current ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    lastPointer.current = null;
+    viewTransition(() => setAppearance({ theme: id }), { kind: "theme", ...origin });
+  };
   return (
     <Panel title="Appearance" hint="Stored in this browser only. Your server, conversations and providers are not affected.">
       <div className="stack">
         <fieldset className="theme-grid">
           <legend className="sr-only">Theme</legend>
           {THEMES.map((t) => (
-            <label key={t.id} className="theme-card">
-              <input type="radio" name="theme" value={t.id} checked={a.theme === t.id} onChange={() => setAppearance({ theme: t.id })} />
+            <label key={t.id} className="theme-card" onPointerDown={(e) => (lastPointer.current = { x: e.clientX, y: e.clientY })}>
+              <input type="radio" name="theme" value={t.id} checked={a.theme === t.id} onChange={(e) => pickTheme(t.id, e.currentTarget.closest(".theme-card") as HTMLElement)} />
               <span className="theme-swatch" aria-hidden="true">
                 {t.swatch.map((c) => <i key={c} style={{ background: c }} />)}
               </span>
@@ -55,7 +64,7 @@ function AppearancePanel() {
             </button>
           ))}
         </div>
-        <Switch checked={a.fx} onChange={(v) => setAppearance({ fx: v })} label="Animated background in the Brutalist theme (stays still if your system asks for reduced motion)" />
+        <Switch checked={a.fx} onChange={(v) => setAppearance({ fx: v })} label="Animated backgrounds: the Brutalist grid, the Frost drift and the glow behind the NULL core. They stay still if your system asks for reduced motion." />
       </div>
     </Panel>
   );

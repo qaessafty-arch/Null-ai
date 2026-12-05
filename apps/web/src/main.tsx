@@ -8,11 +8,14 @@ import "@null/ui/tokens.css";
 import "@null/ui/core.css";
 import "./styles/app.css";
 import "./styles/themes.css";
+import "./styles/motion.css";
 import { App } from "./App.tsx";
 import { applyAppearance, getAppearance } from "./lib/appearance.ts";
+import { startPointerLight } from "./lib/pointer-light.ts";
 import { AppProvider } from "./lib/store.tsx";
 
 applyAppearance(getAppearance());
+startPointerLight();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

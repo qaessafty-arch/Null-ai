@@ -160,6 +160,34 @@ design tokens and primitives (`@null/ui`), ∅ brand mark, animated core with 8 
   Brutalist; Brutalist and Frost at 390 px; no sideways scrolling; no console errors.
 * ⬜ Not checked on a real Windows display or with a screen reader.
 
+### Motion pass — ✅
+* **NULL core:** a one-time ignition (ticks light around the ring, the ∅ draws itself), a
+  soft glow that breathes and brightens with activity, a slowly turning orbit, ripples
+  while speaking, a faster orbit while processing, and a short shake on error. Still pure
+  SVG and CSS.
+* **Home entrance**, once per browser session: core ignition, the greeting rising word by
+  word, then the command bar, suggestions and panels.
+* **Theme switch:** the new theme is revealed in a circle growing from the card you
+  clicked (View Transitions API).
+* **Section changes:** the page slides in and the navigation marker glides to the new item.
+* **Feedback:**
+  * buttons, chips and cards press in
+  * the command bar glows while focused
+  * switches move with a little spring
+  * the command palette pops in over a blurred backdrop
+  * new messages settle into place
+* **Action cards:** pending ones glow amber, running ones show a moving bar, success
+  flashes green, and failure nudges.
+* **Charts and meters:** live chart lines glide between samples; meters fill on first show.
+* **Animated backgrounds** (one switch in Settings): the Brutalist grid, a slow drift of
+  light behind the Frost glass, and a breathing aperture of light behind the NULL core.
+  In Frost, the glass panel under the pointer catches a soft light.
+* With reduced motion requested, view transitions and the entrance are skipped and
+  everything else is cut to a still frame. Checked in Chromium with reduced motion at 390 px.
+* Not done: the Three.js core and Anime.js from the upgrade plan. The SVG/CSS core
+  covers the states at near-zero cost. A WebGL core should wait until frame rates can be
+  measured on the Surface.
+
 ### 4. Conversation & voice — 🟡
 * ✅ Streaming chat, history, full-text search (SQLite FTS5), Markdown/JSON export,
   delete, Stop/interrupt, per-task model routing.

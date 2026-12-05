@@ -25,7 +25,7 @@ export type AccentId = (typeof ACCENTS)[number]["id"];
 export interface Appearance {
   theme: ThemeId;
   accent: AccentId;
-  /** Animated background. Only the Brutalist theme has one. */
+  /** Animated background: the Brutalist grid, the Frost drift, the glow behind the NULL core. */
   fx: boolean;
 }
 
@@ -58,10 +58,13 @@ function safeStorage(): Storage | undefined {
   }
 }
 
+/** Themes with an animated background. Editorial and Minimal stay still by design. */
+export const FX_THEMES: readonly ThemeId[] = ["null", "brutal", "frost"];
+
 /** Sets data attributes and the accent on the root element; the stylesheet does the rest. */
 export function applyAppearance(a: Appearance, root: HTMLElement = document.documentElement) {
   root.dataset.theme = a.theme;
-  root.dataset.fx = a.theme === "brutal" && a.fx ? "on" : "off";
+  root.dataset.fx = a.fx && FX_THEMES.includes(a.theme) ? "on" : "off";
   const accent = ACCENTS.find((x) => x.id === a.accent)!;
   root.style.setProperty("--arc", accent.value);
 }

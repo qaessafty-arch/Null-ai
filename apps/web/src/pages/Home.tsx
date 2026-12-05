@@ -7,7 +7,18 @@ import { Icon } from "../components/icons.tsx";
 import { ago, bytes, greeting } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
 import { useApp } from "../lib/store.tsx";
+import { prefersReducedMotion } from "../lib/transitions.ts";
 import { usePushToTalk } from "../lib/voice.ts";
+
+/** The entrance plays on the first Home visit of a browser session, not on every return. */
+const INTRO_KEY = "null.intro";
+let introPending = (() => {
+  try {
+    return !sessionStorage.getItem(INTRO_KEY) && !prefersReducedMotion();
+  } catch {
+    return false;
+  }
+})();
 
 type ProviderRow = ProviderConfig & { health: ProviderHealth | null };
 
@@ -23,6 +34,16 @@ const QUICK = [
 export default function Home() {
   const { api, status, prefs, assistant, actions, runs, liveEvents } = useApp();
   const [command, setCommand] = useState("");
+  const [intro] = useState(introPending);
+  useEffect(() => {
+    if (!intro) return;
+    introPending = false;
+    try {
+      sessionStorage.setItem(INTRO_KEY, "1");
+    } catch {
+      /* storage blocked: the entrance may play again next visit */
+    }
+  }, [intro]);
   const [stats, setStats] = useState<SystemStats | null>(null);
   // Rolling window of real samples, kept in this tab only.
   const history = useRef<{ cpu: Sample[]; mem: Sample[] }>({ cpu: [], mem: [] });
@@ -73,12 +94,19 @@ export default function Home() {
 
   return (
     <div className="page home">
-      <section className="home-hero" aria-label="Command">
+      <section className="home-hero" aria-label="Command" data-intro={intro || undefined}>
         <div className="home-core">
-          <NullCore state={coreState} level={voice.level} size={300} />
+          <NullCore state={coreState} level={voice.level} size={300} intro={intro} />
         </div>
         <div className="home-command">
-          <h1 className="greeting">{greeting(prefs?.userName ?? "")}</h1>
+          <h1 className="greeting">
+            {greeting(prefs?.userName ?? "").split(" ").map((word, i, all) => (
+              <span key={i}>
+                <span className="w" style={{ ["--w" as string]: i }}>{word}</span>
+                {i < all.length - 1 ? " " : ""}
+              </span>
+            ))}
+          </h1>
           <p className="muted">
             {connected
               ? pending.length
@@ -116,8 +144,8 @@ export default function Home() {
           </form>
           {voice.error && <p className="form-error">{voice.error}</p>}
           <div className="quick">
-            {QUICK.map((q) => (
-              <button key={q.label} className="quick-chip" onClick={() => ask(q.prompt)} disabled={!connected}>
+            {QUICK.map((q, i) => (
+              <button key={q.label} className="quick-chip" style={{ ["--c" as string]: i }} onClick={() => ask(q.prompt)} disabled={!connected}>
                 {q.label}
               </button>
             ))}

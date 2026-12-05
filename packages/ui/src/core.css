@@ -18,6 +18,28 @@
 .n-core-o { fill: none; stroke: var(--frost); stroke-width: 5; }
 .n-core-slash { stroke: var(--tone); stroke-width: 5; stroke-linecap: round; transition: stroke 0.3s; }
 .n-core-ring { transform-origin: 0 0; }
+.n-core-orbit { transform-origin: 0 0; }
+.n-core-mark { transform-origin: 0 0; }
+.n-core-slash { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tone) 70%, transparent)); }
+
+/* Soft light behind the mark; it breathes slowly and brightens with activity. */
+.n-core-glow { opacity: 0.55; transform-origin: 0 0; animation: n-core-breathe 6s ease-in-out infinite; transition: opacity 0.4s var(--ease); }
+@keyframes n-core-breathe { 0%, 100% { opacity: 0.45; transform: scale(0.96); } 50% { opacity: 0.75; transform: scale(1.04); } }
+.n-core-ripple { fill: none; stroke: var(--tone); stroke-width: 0.8; opacity: 0; transform-origin: 0 0; }
+
+/* Idle: the orbit turns very slowly and the mark breathes. */
+.n-core[data-state="idle"] .n-core-orbit { animation: n-core-spin 80s linear infinite; }
+.n-core[data-state="idle"] .n-core-mark { animation: n-core-mark-breathe 6s ease-in-out infinite; }
+@keyframes n-core-mark-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+
+/* Ignition, once: ticks light around the ring, then the mark draws itself. */
+.n-core[data-intro][data-state] .n-core-tick { animation: n-core-ignite 0.9s var(--ease) both; animation-delay: calc(var(--i) * 9ms); }
+@keyframes n-core-ignite { 0% { opacity: 0; stroke: var(--arc-glow); } 40% { opacity: 1; stroke: var(--arc-glow); } 100% { opacity: 1; stroke: var(--trench-2); } }
+.n-core[data-intro][data-state] .n-core-o { stroke-dasharray: 1; animation: n-core-draw 0.9s var(--ease) 0.35s both; }
+.n-core[data-intro][data-state] .n-core-slash { stroke-dasharray: 1; animation: n-core-draw 0.6s var(--ease) 0.95s both; }
+.n-core[data-intro][data-state] .n-core-glow { animation: n-core-glow-in 1.6s var(--ease) 0.6s both, n-core-breathe 6s ease-in-out 2.2s infinite; }
+@keyframes n-core-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes n-core-glow-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 0.55; transform: scale(1); } }
 .n-core-label {
   position: absolute;
   bottom: -0.3rem;
@@ -36,11 +58,15 @@
 .n-core[data-state="listening"] .n-core-tick { stroke: var(--arc); }
 .n-core[data-state="listening"] .n-core-ring { transform: scale(calc(0.94 + var(--level) * 0.1)); transition: transform 0.08s linear; }
 .n-core[data-state="listening"] .n-core-halo { stroke: var(--arc); stroke-opacity: 0.4; }
+.n-core[data-state="listening"] .n-core-glow { animation: none; opacity: calc(0.5 + var(--level) * 0.5); transform: scale(calc(0.95 + var(--level) * 0.2)); transition: transform 0.08s linear, opacity 0.08s linear; }
 
 /* processing / thinking: a lit arc sweeps */
 .n-core[data-state="processing"] .n-core-tick,
 .n-core[data-state="thinking"] .n-core-tick { animation: n-core-sweep 1.2s linear infinite; animation-delay: calc(var(--i) * (1.2s / 72) - 1.2s); }
 .n-core[data-state="thinking"] .n-core-orbit { stroke: var(--arc); animation: n-core-spin 9s linear infinite; }
+.n-core[data-state="processing"] .n-core-orbit { stroke: var(--arc); animation: n-core-spin 4s linear infinite; }
+.n-core[data-state="thinking"] .n-core-glow,
+.n-core[data-state="processing"] .n-core-glow { animation-duration: 2.4s; }
 @keyframes n-core-sweep { 0% { stroke: var(--arc-glow); } 30%, 100% { stroke: var(--trench-2); } }
 @keyframes n-core-spin { to { transform: rotate(360deg); } }
 
@@ -48,6 +74,9 @@
 .n-core[data-state="speaking"] .n-core-tick { stroke: var(--arc); }
 .n-core[data-state="speaking"] .n-core-ring { animation: n-core-pulse 0.9s var(--ease) infinite; }
 @keyframes n-core-pulse { 0%, 100% { transform: scale(0.97); } 50% { transform: scale(1.03); } }
+.n-core[data-state="speaking"] .n-core-ripple { animation: n-core-ripple 1.8s var(--ease) infinite; }
+.n-core[data-state="speaking"] .n-core-ripple-2 { animation-delay: 0.9s; }
+@keyframes n-core-ripple { 0% { opacity: 0.55; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.22); } }
 
 /* executing: amber — NULL is acting on your system */
 .n-core[data-state="executing"] { --tone: var(--amber); }
@@ -62,3 +91,6 @@
 .n-core[data-state="error"] { --tone: var(--red); }
 .n-core[data-state="error"] .n-core-tick:nth-child(3n) { stroke: var(--red); }
 .n-core[data-state="error"] .n-core-ring { transform: rotate(2.5deg); }
+.n-core[data-state="error"] svg { animation: n-core-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes n-core-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+.n-core[data-state="executing"] .n-core-glow { animation-duration: 1.6s; }

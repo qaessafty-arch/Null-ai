@@ -207,3 +207,4 @@ html[data-theme="frost"],
 [data-theme="editorial"] .n-btn[data-variant="danger"] { color: var(--red); background: transparent; }
 [data-theme="editorial"] .n-btn[data-variant="danger"]:hover:not(:disabled) { color: #fff; }
 [data-theme="editorial"] .n-btn[data-variant="approve"] { color: #1d1300; }
+[data-theme="editorial"] .n-switch input::after { background: #ffffff; }
