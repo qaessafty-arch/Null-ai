@@ -1,6 +1,6 @@
 import type { Route } from "../lib/router.ts";
 
-const P: Record<Route | "stop" | "mic" | "send" | "search" | "more" | "x", string> = {
+const P: Record<Route | "stop" | "mic" | "send" | "search" | "more" | "x" | "history" | "attach" | "collapse", string> = {
   home: "M4 11 12 4l8 7v9h-5v-6H9v6H4z",
   assistant: "M5 5h14v10H9l-4 4zM9 9h6M9 12h4",
   projects: "M3 7h7l2 2h9v10H3zM3 7V5h6",
@@ -18,6 +18,9 @@ const P: Record<Route | "stop" | "mic" | "send" | "search" | "more" | "x", strin
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   x: "M6 6l12 12M18 6 6 18",
+  history: "M4 5h16M4 12h10M4 19h16",
+  attach: "M16 7v9a4 4 0 0 1-8 0V6a2.5 2.5 0 0 1 5 0v9a1 1 0 0 1-2 0V8",
+  collapse: "M15 6l-6 6 6 6M5 4v16",
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof P; size?: number }) {

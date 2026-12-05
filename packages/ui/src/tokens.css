@@ -10,12 +10,14 @@
   --arc-glow: #6fa4ff;
   --frost: #e4ecf9;
   --haze: #8494b4;
-  --dim: #56658a;
+  --dim: #6b7aa3;
   --amber: #f0b54a;
   --amber-soft: #f0b54a1f;
   --red: #ff5468;
   --red-soft: #ff546824;
   --green: #4fd49b;
+  /* Controlled cyan: only for live signals (streaming, listening). */
+  --ion: #46d6ff;
 
   --font-ui: "Saira Variable", "Saira", system-ui, sans-serif;
   --font-read: "IBM Plex Sans", system-ui, sans-serif;

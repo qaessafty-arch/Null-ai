@@ -32,3 +32,28 @@ describe("NullCore", () => {
     expect(root.getAttribute("aria-label")).toBe("Assistant executing");
   });
 });
+
+describe("RichText Markdown subset", () => {
+  it("renders headings, ordered and bullet lists, bold and italics as elements", () => {
+    const { container } = render(<RichText text={"## Plan\n1. **First** step\n2. Second *carefully*\n\n- a\n- b"} />);
+    expect(container.querySelector("h3")?.textContent).toBe("Plan");
+    expect(container.querySelectorAll("ol li")).toHaveLength(2);
+    expect(container.querySelector("ol strong")?.textContent).toBe("First");
+    expect(container.querySelector("ol em")?.textContent).toBe("carefully");
+    expect(container.querySelectorAll("ul li")).toHaveLength(2);
+  });
+  it("does not treat multiplication or file globs as italics", () => {
+    const { container } = render(<RichText text={"Compute 2 * 3 * 4 and match *.jpg files"} />);
+    expect(container.querySelector("em")).toBeNull();
+  });
+  it("highlights code without changing its text", () => {
+    const code = 'def f(x):\n    return "hi"  # note\n';
+    const { container } = render(<RichText text={"```python\n" + code + "```"} />);
+    const pre = container.querySelector("pre")!;
+    expect(pre.textContent).toBe(code);
+    expect(pre.querySelector(".tk-k")?.textContent).toBe("def");
+    expect(pre.querySelector(".tk-s")?.textContent).toBe('"hi"');
+    expect(pre.querySelector(".tk-c")?.textContent).toBe("# note");
+    expect(container.querySelector("figcaption button")?.textContent).toBe("Copy");
+  });
+});

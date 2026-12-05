@@ -63,6 +63,7 @@ export function ActionCard({ action, onDone, compact }: { action: ActionRequest;
           <span>Requested by {action.requestedBy === "model" ? "the assistant" : action.requestedBy}</span>
           <span>Tool {action.toolId}</span>
           {action.approvalsRequired > 1 && <span>Approvals {action.approvalsGiven}/{action.approvalsRequired}</span>}
+          {action.startedAt && action.finishedAt && <span>Took {durationMs(action.startedAt, action.finishedAt)}</span>}
         </p>
       )}
       {pending && action.reason && <p className="action-reason">{action.reason}</p>}
@@ -110,4 +111,9 @@ export function ActionCard({ action, onDone, compact }: { action: ActionRequest;
       )}
     </article>
   );
+}
+
+function durationMs(start: string, end: string): string {
+  const ms = Date.parse(end) - Date.parse(start);
+  return ms < 1000 ? `${Math.max(0, ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }

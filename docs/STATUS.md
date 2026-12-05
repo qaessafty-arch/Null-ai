@@ -82,6 +82,28 @@ design tokens and primitives (`@null/ui`), ∅ brand mark, animated core with 8 
 * Hardware-based local model recommendations (🟡 heuristic, by RAM/CPU only; no GPU
   detection).
 
+### Assistant workspace redesign (stage 2 of [`UPGRADE-PLAN.md`](UPGRADE-PLAN.md)) — ✅
+* Collapsible navigation rail and conversation list; the choice is remembered in the browser.
+* Presence bar with the live NULL core:
+  * state, model and provider (this computer or cloud)
+  * time to first word and tokens/s, measured in the browser for replies streamed in this
+    session, using the token count the provider reports
+* Timeline: action cards appear where they happened, with how long the action took.
+  Replies that only requested an action show just the card.
+* Markdown subset:
+  * headings, lists, bold, italics, inline code
+  * code blocks with language label, copy button and light syntax highlighting
+  * still React elements only, never injected HTML; links stay plain text
+* Response actions: copy, read aloud, and try again after a failed reply.
+  Regenerating a successful reply ⬜, because the server has no endpoint to replace a
+  stored reply.
+* One composer card holds attachments, voice, model, task type, the actions switch and
+  send/stop.
+* Phone layout: conversation list as a full-screen panel, composer controls wrap into two
+  rows.
+* Checked by screenshots at 1440, 1024 and 390 px; no sideways scrolling and no console
+  errors.
+
 ### 4. Conversation & voice — 🟡
 * ✅ Streaming chat, history, full-text search (SQLite FTS5), Markdown/JSON export,
   delete, Stop/interrupt, per-task model routing.

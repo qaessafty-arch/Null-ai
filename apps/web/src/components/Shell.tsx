@@ -22,6 +22,12 @@ const MOBILE_PRIMARY: Route[] = ["home", "assistant", "projects", "automations"]
 export function Shell({ route, children, onOpenPalette }: { route: Route; children: ReactNode; onOpenPalette: () => void }) {
   const { status, halted, actions, api, toast, setHalted, online } = useApp();
   const [sheet, setSheet] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(() => localStorage.getItem("null.rail") === "collapsed");
+  const toggleRail = () =>
+    setRailCollapsed((c) => {
+      localStorage.setItem("null.rail", c ? "open" : "collapsed");
+      return !c;
+    });
   const pending = actions.filter((a) => a.status === "pending").length;
 
   const emergency = async () => {
@@ -42,7 +48,7 @@ export function Shell({ route, children, onOpenPalette }: { route: Route; childr
   };
 
   return (
-    <div className="shell" data-halted={halted || undefined}>
+    <div className="shell" data-halted={halted || undefined} data-rail={railCollapsed ? "collapsed" : undefined}>
       <a href="#main" className="skip">Skip to content</a>
       <nav className="rail" aria-label="Sections">
         <a className="brand" href="#/home" aria-label="NULL home">
@@ -60,7 +66,12 @@ export function Shell({ route, children, onOpenPalette }: { route: Route; childr
             </li>
           ))}
         </ul>
-        <p className="rail-tag">Build. Execute. Automate.</p>
+        <div className="rail-foot">
+          <p className="rail-tag">Build. Execute. Automate.</p>
+          <button type="button" className="rail-toggle" onClick={toggleRail} aria-label={railCollapsed ? "Expand navigation" : "Collapse navigation"} title={railCollapsed ? "Expand navigation" : "Collapse navigation"}>
+            <Icon name="collapse" size={16} />
+          </button>
+        </div>
       </nav>
 
       <header className="strip">
